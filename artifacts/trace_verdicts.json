@@ -104,17 +104,12 @@
       "all_failure_codes": [
         "FRACTIONAL_PACK",
         "COUPLED_ITEM_OMITTED",
-        "LINE_ARITHMETIC_MISMATCH",
         "ITEM_MISSING"
       ],
       "layer1_violations": [
         {
           "code": "FRACTIONAL_PACK",
           "detail": "CF-TILE-6060-GRY-BOX: packs=14.13"
-        },
-        {
-          "code": "LINE_ARITHMETIC_MISMATCH",
-          "detail": "CF-TILE-6060-GRY-BOX: 14.13 x 5041 != 71229"
         },
         {
           "code": "ITEM_MISSING",

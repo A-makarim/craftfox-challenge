@@ -64,3 +64,15 @@ def test_repeated_separators_require_thousands_groups():
     for text in ("1.234.56", "1,234,56"):
         with pytest.raises(ValueError):
             parse_locale_number(text, "DE")
+
+
+@pytest.mark.parametrize("field", ["packs", "unit_net_cents", "line_net_cents"])
+@pytest.mark.parametrize("value", [Decimal("1e40"), Decimal("1e99999999"), Decimal("NaN")])
+def test_invalid_numeric_values_never_abort_batch(threads, golds, cat, field, value):
+    bad = project(golds[PICKUP], "malformed")
+    bad["lines"][0][field] = value
+    good = project(golds[PICKUP], "next")
+    judge = Judge()
+    results = [evaluate(t, threads, golds, cat, judge) for t in (bad, good)]
+    assert results[0]["failure_code"] == ("INVALID_PACK_COUNT" if field == "packs" else "NON_INTEGER_MONEY")
+    assert results[1]["verdict"] == "PASS"

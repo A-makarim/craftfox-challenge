@@ -136,3 +136,19 @@ def test_truncated_http_response_uses_fallback(threads, golds, cat):
     assert result["telemetry"]["error"] == "IncompleteRead"
     assert result["telemetry"]["served"] == "fallback"
     assert not j.cache
+
+
+@pytest.mark.parametrize("damage", ["scores", "missing", "unknown"])
+def test_bad_cache_entry_is_a_miss(threads, golds, cat, damage):
+    t = project(golds[GEOMETRY], "cache")
+    j = Judge()
+    evaluate(t, threads, golds, cat, j)
+    entry = next(iter(j.cache.values()))
+    if damage == "scores":
+        entry["result"]["scores"]["geometry_consistency"] = True
+    elif damage == "missing":
+        del entry["result"]["evidence"]
+    else:
+        entry["result"]["violations"] = [{}]
+    result = evaluate(t, threads, golds, cat, j)
+    assert result["verdict"] == "PASS" and result["telemetry"]["served"] == "fallback"

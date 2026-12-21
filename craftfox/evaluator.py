@@ -71,12 +71,13 @@ def _is_int(v: Any) -> bool:
     return isinstance(v, int) and not isinstance(v, bool)
 
 
-def _num(v: Any) -> Decimal | None:
-    """Exact numeric value, or None for booleans, strings, None and non-finite values (never coerced)."""
-    if isinstance(v, bool) or not isinstance(v, (int, float, Decimal)):
-        return None
-    d = Decimal(str(v))
-    return d if d.is_finite() else None
+def _fractional(value: Any) -> bool:
+    # Remainder can overflow the Decimal context for a submitted exponent.
+    if isinstance(value, Decimal):
+        return value.is_finite() and value != value.to_integral_value()
+    if isinstance(value, float):  # callers bypassing the Decimal JSON loader
+        return _fractional(Decimal(str(value)))
+    return False
 
 
 def layer1(trace: dict[str, Any], thread: dict[str, Any], gold: dict[str, Any], cat: Catalog) -> list[dict[str, Any]]:
@@ -95,12 +96,10 @@ def layer1(trace: dict[str, Any], thread: dict[str, Any], gold: dict[str, Any], 
     has_basket = action in QUOTE_ACTIONS or (action == "PARTIAL_ABSTENTION" and billable)
 
     # -- shape & integrality (checked per submitted line, before any aggregation) --------------
-    valid_lines: list[dict[str, Any]] = []
     for ln in lines:
         packs = ln.get("packs")
         if not _is_int(packs):
-            pn = _num(packs)
-            if pn is not None and pn % 1:
+            if _fractional(packs):
                 add("FRACTIONAL_PACK", f"{ln.get('sku_id')}: packs={packs}")
             else:
                 add("INVALID_PACK_COUNT", f"{ln.get('sku_id')}: packs={packs!r}")
@@ -109,15 +108,15 @@ def layer1(trace: dict[str, Any], thread: dict[str, Any], gold: dict[str, Any], 
         for k in ("unit_net_cents", "line_net_cents"):
             if not _is_int(ln.get(k)):
                 add("NON_INTEGER_MONEY", f"{ln.get('sku_id')}.{k}={ln.get(k)!r}")
-        p_, u_, l_ = _num(packs), _num(ln.get("unit_net_cents")), _num(ln.get("line_net_cents"))
-        if p_ is not None and u_ is not None and l_ is not None:
-            if p_ * u_ != l_:
-                add("LINE_ARITHMETIC_MISMATCH", f"{ln['sku_id']}: {packs} x {ln['unit_net_cents']} != {ln['line_net_cents']}")
-        valid_lines.append(ln)
+        # Never run secondary arithmetic on a malformed money value. Correct
+        # line identities are exact integer products, independent of Decimal precision.
+        unit, amount = ln.get("unit_net_cents"), ln.get("line_net_cents")
+        if _is_int(packs) and _is_int(unit) and _is_int(amount) and packs * unit != amount:
+            add("LINE_ARITHMETIC_MISMATCH", f"{ln['sku_id']}: {packs} x {unit} != {amount}")
 
     # -- catalog boundary --------------------------------------------------------------------
     known: list[tuple[dict[str, Any], Product]] = []
-    for ln in valid_lines:
+    for ln in lines:
         sku = str(ln.get("sku_id"))
         p = cat.get(sku)
         if p is None:
@@ -142,7 +141,8 @@ def layer1(trace: dict[str, Any], thread: dict[str, Any], gold: dict[str, Any], 
         add("NON_INTEGER_MONEY", f"totals {bad}")
     ints = {k: x for k, x in present.items() if _is_int(x)}
     sub, vat, gross, rate = (ints.get(k) for k in totals)
-    if sub is not None and sum((_num(ln.get("line_net_cents")) or Decimal(0)) for ln in lines) != sub:
+    amounts = [ln.get("line_net_cents") for ln in lines]
+    if sub is not None and all(_is_int(value) for value in amounts) and sum(amounts) != sub:
         add("SUBTOTAL_MISMATCH", f"lines sum != {sub}")
     if sub is not None and rate is not None and vat is not None and (sub * rate + 5000) // 10000 != vat:
         add("VAT_ARITHMETIC_DRIFT", f"{sub} x {rate}bps -> {(sub * rate + 5000) // 10000} != {vat}")
@@ -214,7 +214,7 @@ def _basket(trace: dict[str, Any], gold: dict[str, Any], cat: Catalog, ctx: Pric
                 twins.append(ln)
         claimed |= {ln["sku_id"] for ln, _ in tl} | {ln["sku_id"] for ln in twins}
         gold_packs = sum(g["chosen"].values())
-        cand_packs = sum(int(Decimal(str(ln["packs"]))) for ln, _ in tl if _is_int(ln.get("packs")))
+        cand_packs = sum(ln["packs"] for ln, _ in tl if _is_int(ln.get("packs")))
         if not tl and not twins:
             add("COUPLED_ITEM_OMITTED" if g["kind"] == "COUPLED" else "ITEM_MISSING", f"{g['label']} missing")
             continue
