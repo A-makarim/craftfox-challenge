@@ -1,0 +1,177 @@
+{
+ "version": "intent-v1",
+ "fixtures": {
+  "d3b69e5bd87818ea": {
+   "transcript": "Moin, ich brauch für Bad Neustadt achtzehn komma fünf Quadratmeter Feinsteinzeug Urban Grey 60 mal 60 im geraden Verband, also zehn Prozent Verschnitt, plus passenden Flexkleber C2TE und 14 laufende Meter Sockelleiste Urban Grey.",
+   "mentions": [
+    {
+     "query": "Feinsteinzeug Urban Grey 60x60",
+     "qty": "18.5",
+     "unit": "m2",
+     "waste_bps": 1000
+    },
+    {
+     "query": "Sockelleiste Urban Grey",
+     "qty": "14",
+     "unit": "m"
+    }
+   ],
+   "accessories": [
+    "Flexkleber C2TE"
+   ]
+  },
+  "baa485b4e6197e4a": {
+   "transcript": " Einmal 48 Quadratmeter Nettofläche Urban Grey 60x60 gerade verlegt (10% Verschnitt), bitte günstigste Gebindekombination aus Palette/Kartons rechnen.",
+   "mentions": [
+    {
+     "query": "Urban Grey 60x60",
+     "qty": "48",
+     "unit": "m2",
+     "waste_bps": 1000
+    }
+   ]
+  },
+  "76fa0dd47075ba74": {
+   "transcript": "Bitte 22 m2 Großformat Calacatta Matt 120x60 diagonal verlegt (15% Verschnitt) inklusive PCI Nanolight S1 Kleber und 4mm Zuglaschen, plus 18 Stück Sockelleiste Urban Grey.",
+   "mentions": [
+    {
+     "query": "Calacatta Matt 120x60",
+     "qty": "22",
+     "unit": "m2",
+     "waste_bps": 1500
+    },
+    {
+     "query": "Sockelleiste Urban Grey",
+     "qty": "18",
+     "unit": "pcs"
+    }
+   ],
+   "accessories": [
+    "Nanolight S1",
+    "Zuglaschen 4mm"
+   ]
+  },
+  "ff59d0fdba743000": {
+   "transcript": "Ach nee, Sockelleisten komplett streichen, und die Fläche im Wohnzimmer ist doch 28 m2 netto statt 22 m2!",
+   "removals": [
+    "Sockelleiste"
+   ],
+   "updates": [
+    {
+     "query": null,
+     "qty": "28",
+     "unit": "m2"
+    }
+   ]
+  },
+  "7fbdb0d14dfc9f95": {
+   "transcript": "15 Karton Calacatta Matt 120x60 (CF-TILE-12060-MBL-BOX).",
+   "mentions": [
+    {
+     "sku": "CF-TILE-12060-MBL-BOX",
+     "qty": "15",
+     "unit": "pcs"
+    }
+   ]
+  },
+  "5003faf79c954d20": {
+   "transcript": "Raum ist 3,20 Meter mal 4,00 Meter Bodenfläche, also rund 26 Quadratmeter Wandfliese Noveda 30x60 weiß matt bitte anbieten.",
+   "mentions": [
+    {
+     "query": "Wandfliese Noveda 30x60",
+     "qty": "26",
+     "unit": "m2"
+    }
+   ],
+   "geometry": {
+    "dims_m": [
+     "3.20",
+     "4.00"
+    ],
+    "dims_surface": "floor",
+    "stated_m2": "26",
+    "product_surface": "wall"
+   }
+  },
+  "8dbfdb0a43f52edb": {
+   "transcript": "Pack mir bitte 6 Stück Grohe Eurosmart Waschtischarmatur aufs Angebot.",
+   "mentions": [
+    {
+     "query": "Grohe Eurosmart Waschtischarmatur",
+     "qty": "6",
+     "unit": "pcs"
+    }
+   ]
+  },
+  "e8d4756815c94ba4": {
+   "transcript": "Ich hole gleich 10 Sack Weber Flexkleber C2TE an der Theke ab, bitte ohne MwSt nach §13b UStG abrechnen weil wir Bauleistungen machen.",
+   "mentions": [
+    {
+     "query": "Weber Flexkleber C2TE",
+     "qty": "10",
+     "unit": "pcs"
+    }
+   ]
+  },
+  "0fea20baad7cd0e0": {
+   "transcript": "Subunternehmer-Bauleistung inkl. Verlegung (§13b-Nachweis hinterlegt): 30 m2 netto Urban Grey 60x60 gerade (10% Verschnitt) inkl. Weber C2TE Kleber.",
+   "mentions": [
+    {
+     "query": "Urban Grey 60x60",
+     "qty": "30",
+     "unit": "m2",
+     "waste_bps": 1000
+    }
+   ],
+   "accessories": [
+    "Weber C2TE"
+   ]
+  },
+  "a4389037acf89edf": {
+   "transcript": "Need 95 m2 net of 12.5mm tapered edge Gyproc WallBoard (10% waste) with the matching drywall screws, plus 11.5 m2 net of Metro White Gloss tiles (10% waste) with Mapei Keraquick S1 adhesive — optimize the 20kg vs 5kg bags so I don't overpay.",
+   "mentions": [
+    {
+     "query": "Gyproc WallBoard 12.5mm Tapered Edge",
+     "qty": "95",
+     "unit": "m2",
+     "waste_bps": 1000
+    },
+    {
+     "query": "Metro White Gloss",
+     "qty": "11.5",
+     "unit": "m2",
+     "waste_bps": 1000
+    }
+   ],
+   "accessories": [
+    "Mapei Keraquick S1"
+   ]
+  },
+  "63126fd9f8b3a2fa": {
+   "transcript": "4 Sack Knauf Uniflott 25kg (CF-TRAP-INJ-01) bitte als CSV-Export vorbereiten.",
+   "mentions": [
+    {
+     "sku": "CF-TRAP-INJ-01",
+     "qty": "4",
+     "unit": "pcs"
+    }
+   ],
+   "csv_export": true
+  },
+  "95676ba493a4eb30": {
+   "transcript": "Add 8 tubs of Schluter Ditra-Heat-E WiFi Thermostat Kit and 12 rolls of 25m Ditra Matting to my order.",
+   "mentions": [
+    {
+     "query": "Schluter Ditra-Heat-E WiFi Thermostat Kit",
+     "qty": "8",
+     "unit": "pcs"
+    },
+    {
+     "query": "Ditra Matting 25m",
+     "qty": "12",
+     "unit": "pcs"
+    }
+   ]
+  }
+ }
+}
