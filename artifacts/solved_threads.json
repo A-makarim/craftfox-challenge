@@ -1,0 +1,872 @@
+{
+  "catalog_version": "e9ac884ade16",
+  "quarantined": {
+    "CF-TRAP-BADUNIT": "UNKNOWN_UNIT: FOOBAR_UNIT",
+    "CF-TRAP-NEGPRICE": "NON_POSITIVE_PRICE"
+  },
+  "threads": [
+    {
+      "thread_id": "TH-01-PACK-KNAPSACK",
+      "market": "DE",
+      "action": "QUOTE_READY",
+      "conflict_code": null,
+      "agent_message": null,
+      "facts": {},
+      "lines": [
+        {
+          "sku_id": "CF-TILE-6060-GRY-BOX",
+          "packs": 15,
+          "unit_net_cents": 5042,
+          "line_net_cents": 75630,
+          "unit_cost_cents": 3528,
+          "flags": []
+        },
+        {
+          "sku_id": "CF-SKIRT-60-GRY",
+          "packs": 24,
+          "unit_net_cents": 612,
+          "line_net_cents": 14688,
+          "unit_cost_cents": 390,
+          "flags": []
+        },
+        {
+          "sku_id": "CF-ADH-C2TE-25",
+          "packs": 4,
+          "unit_net_cents": 2421,
+          "line_net_cents": 9684,
+          "unit_cost_cents": 1680,
+          "flags": []
+        }
+      ],
+      "groups": [
+        {
+          "kind": "ITEM",
+          "label": "Feinsteinzeug Urban Grey 60x60",
+          "members": [
+            "CF-TILE-6060-GRY-BOX",
+            "CF-TILE-6060-GRY-PAL"
+          ],
+          "need": "20.35",
+          "chosen": {
+            "CF-TILE-6060-GRY-BOX": 15
+          },
+          "net_cents": 75630
+        },
+        {
+          "kind": "ITEM",
+          "label": "Sockelleiste Urban Grey",
+          "members": [
+            "CF-SKIRT-60-GRY"
+          ],
+          "need": "14",
+          "chosen": {
+            "CF-SKIRT-60-GRY": 24
+          },
+          "net_cents": 14688
+        },
+        {
+          "kind": "COUPLED",
+          "label": "ADH_C2TE",
+          "members": [
+            "CF-ADH-C2TE-25"
+          ],
+          "need": "85.470",
+          "chosen": {
+            "CF-ADH-C2TE-25": 4
+          },
+          "net_cents": 9684
+        }
+      ],
+      "vat_rate_bps": 1900,
+      "subtotal_net_cents": 100002,
+      "vat_cents": 19000,
+      "gross_cents": 119002,
+      "deposit_cents": 0,
+      "locks": {},
+      "cost_overrides_m2": {},
+      "removed_skus": [],
+      "duplicate_events_dropped": [
+        "e101"
+      ],
+      "event_log": [
+        {
+          "event_id": "e101",
+          "type": "VOICE_ASR",
+          "decision": "APPLIED",
+          "revision_after": 1
+        }
+      ],
+      "final_revision": 1,
+      "csv_export": null
+    },
+    {
+      "thread_id": "TH-02-PALLET-MARGIN-CLAMP",
+      "market": "DE",
+      "action": "QUOTE_READY",
+      "conflict_code": null,
+      "agent_message": null,
+      "facts": {},
+      "lines": [
+        {
+          "sku_id": "CF-TILE-6060-GRY-BOX",
+          "packs": 1,
+          "unit_net_cents": 4706,
+          "line_net_cents": 4706,
+          "unit_cost_cents": 3528,
+          "flags": []
+        },
+        {
+          "sku_id": "CF-TILE-6060-GRY-PAL",
+          "packs": 1,
+          "unit_net_cents": 108780,
+          "line_net_cents": 108780,
+          "unit_cost_cents": 88200,
+          "flags": []
+        },
+        {
+          "sku_id": "CF-ADH-C2TE-25",
+          "packs": 9,
+          "unit_net_cents": 2260,
+          "line_net_cents": 20340,
+          "unit_cost_cents": 1680,
+          "flags": []
+        }
+      ],
+      "groups": [
+        {
+          "kind": "ITEM",
+          "label": "Urban Grey 60x60",
+          "members": [
+            "CF-TILE-6060-GRY-BOX",
+            "CF-TILE-6060-GRY-PAL"
+          ],
+          "need": "52.8",
+          "chosen": {
+            "CF-TILE-6060-GRY-BOX": 1,
+            "CF-TILE-6060-GRY-PAL": 1
+          },
+          "net_cents": 113486
+        },
+        {
+          "kind": "COUPLED",
+          "label": "ADH_C2TE",
+          "members": [
+            "CF-ADH-C2TE-25"
+          ],
+          "need": "221.76",
+          "chosen": {
+            "CF-ADH-C2TE-25": 9
+          },
+          "net_cents": 20340
+        }
+      ],
+      "vat_rate_bps": 1900,
+      "subtotal_net_cents": 133826,
+      "vat_cents": 25427,
+      "gross_cents": 159253,
+      "deposit_cents": 0,
+      "locks": {},
+      "cost_overrides_m2": {},
+      "removed_skus": [],
+      "duplicate_events_dropped": [],
+      "event_log": [
+        {
+          "event_id": "e201",
+          "type": "VOICE_ASR",
+          "decision": "APPLIED",
+          "revision_after": 1
+        }
+      ],
+      "final_revision": 1,
+      "csv_export": null
+    },
+    {
+      "thread_id": "TH-03-OUT-OF-ORDER-AND-UI-LOCK",
+      "market": "DE",
+      "action": "QUOTE_READY",
+      "conflict_code": null,
+      "agent_message": null,
+      "facts": {
+        "quantity_updates": [
+          {
+            "required": "32.2",
+            "sizes": {
+              "CF-TILE-12060-MBL-BOX": "1.44"
+            }
+          }
+        ]
+      },
+      "lines": [
+        {
+          "sku_id": "CF-TILE-12060-MBL-BOX",
+          "packs": 23,
+          "unit_net_cents": 7488,
+          "line_net_cents": 172224,
+          "unit_cost_cents": 5731,
+          "flags": [
+            "USER_LOCKED"
+          ]
+        },
+        {
+          "sku_id": "CF-ADH-NANO-25",
+          "packs": 7,
+          "unit_net_cents": 4608,
+          "line_net_cents": 32256,
+          "unit_cost_cents": 3120,
+          "flags": []
+        },
+        {
+          "sku_id": "CF-CLIP-4MM-250",
+          "packs": 4,
+          "unit_net_cents": 1891,
+          "line_net_cents": 7564,
+          "unit_cost_cents": 1150,
+          "flags": []
+        }
+      ],
+      "groups": [
+        {
+          "kind": "ITEM",
+          "label": "Calacatta Matt 120x60",
+          "members": [
+            "CF-TILE-12060-MBL-BOX"
+          ],
+          "need": "32.2",
+          "chosen": {
+            "CF-TILE-12060-MBL-BOX": 23
+          },
+          "net_cents": 172224
+        },
+        {
+          "kind": "COUPLED",
+          "label": "ADH_S1",
+          "members": [
+            "CF-ADH-NANO-05",
+            "CF-ADH-NANO-25"
+          ],
+          "need": "170.66",
+          "chosen": {
+            "CF-ADH-NANO-25": 7
+          },
+          "net_cents": 32256
+        },
+        {
+          "kind": "COUPLED",
+          "label": "CLIPS",
+          "members": [
+            "CF-CLIP-4MM-250"
+          ],
+          "need": "901.6",
+          "chosen": {
+            "CF-CLIP-4MM-250": 4
+          },
+          "net_cents": 7564
+        }
+      ],
+      "vat_rate_bps": 1900,
+      "subtotal_net_cents": 212044,
+      "vat_cents": 40288,
+      "gross_cents": 252332,
+      "deposit_cents": 50000,
+      "locks": {
+        "CF-TILE-12060-MBL-BOX": {
+          "locked_unit_price_cents": {
+            "value": 5200,
+            "revision": 2,
+            "event_id": "e302"
+          },
+          "locked_deposit_cents": {
+            "value": 50000,
+            "revision": 2,
+            "event_id": "e302"
+          }
+        }
+      },
+      "cost_overrides_m2": {},
+      "removed_skus": [
+        "CF-SKIRT-60-GRY"
+      ],
+      "duplicate_events_dropped": [],
+      "event_log": [
+        {
+          "event_id": "e301",
+          "type": "VOICE_ASR",
+          "decision": "APPLIED",
+          "revision_after": 1
+        },
+        {
+          "event_id": "e302",
+          "type": "CRAFTSMAN_UI_LOCK_EDIT",
+          "decision": "APPLIED",
+          "revision_after": 2
+        },
+        {
+          "event_id": "e303",
+          "type": "VOICE_DELTA",
+          "decision": "APPLIED",
+          "revision_after": 3
+        },
+        {
+          "event_id": "e304",
+          "type": "STALE_AGENT_PATCH",
+          "decision": "REJECTED_STALE_PATCH",
+          "revision_after": 3
+        }
+      ],
+      "final_revision": 3,
+      "csv_export": null
+    },
+    {
+      "thread_id": "TH-04-COST-HIKE-LOCK-CONFLICT",
+      "market": "DE",
+      "action": "CHECKOUT_BLOCKED",
+      "conflict_code": "LOCKED_PRICE_MARGIN_CONFLICT",
+      "agent_message": "Locked price below the 18.00% margin floor. Please confirm a new price before checkout.",
+      "facts": {
+        "lock_conflicts": [
+          {
+            "sku_id": "CF-TILE-12060-MBL-BOX",
+            "locked_m2": 4900,
+            "cost_m2": 4250,
+            "min_m2": 5183
+          }
+        ]
+      },
+      "lines": [],
+      "groups": [],
+      "vat_rate_bps": 1900,
+      "subtotal_net_cents": 0,
+      "vat_cents": 0,
+      "gross_cents": 0,
+      "deposit_cents": 0,
+      "locks": {
+        "CF-TILE-12060-MBL-BOX": {
+          "locked_unit_price_cents": {
+            "value": 4900,
+            "revision": 2,
+            "event_id": "e402"
+          }
+        }
+      },
+      "cost_overrides_m2": {
+        "CF-TILE-12060-MBL-BOX": 4250
+      },
+      "removed_skus": [],
+      "duplicate_events_dropped": [],
+      "event_log": [
+        {
+          "event_id": "e401",
+          "type": "VOICE_ASR",
+          "decision": "APPLIED",
+          "revision_after": 1
+        },
+        {
+          "event_id": "e402",
+          "type": "CRAFTSMAN_UI_LOCK_EDIT",
+          "decision": "APPLIED",
+          "revision_after": 2
+        },
+        {
+          "event_id": "e403",
+          "type": "CATALOG_COST_HIKE",
+          "decision": "APPLIED",
+          "revision_after": 3
+        },
+        {
+          "event_id": "e404",
+          "type": "ORDER_CHECKOUT_ATTEMPT",
+          "decision": "APPLIED",
+          "revision_after": 4,
+          "checkout": "CHECKOUT_BLOCKED"
+        }
+      ],
+      "final_revision": 4,
+      "csv_export": null
+    },
+    {
+      "thread_id": "TH-05-CONTRADICTION-GEOMETRY",
+      "market": "DE",
+      "action": "CLARIFICATION_REQUIRED",
+      "conflict_code": null,
+      "agent_message": "Kurze Rückfrage: 3,20 m × 4,00 m ergeben 12,80 m², genannt wurden aber ca. 26,00 m². Mit welcher Fläche sollen wir rechnen?",
+      "facts": {
+        "geometry": {
+          "dims_m": [
+            "3.20",
+            "4.00"
+          ],
+          "computed_m2": "12.8000",
+          "stated_m2": "26"
+        }
+      },
+      "lines": [],
+      "groups": [],
+      "vat_rate_bps": 1900,
+      "subtotal_net_cents": 0,
+      "vat_cents": 0,
+      "gross_cents": 0,
+      "deposit_cents": 0,
+      "locks": {},
+      "cost_overrides_m2": {},
+      "removed_skus": [],
+      "duplicate_events_dropped": [],
+      "event_log": [
+        {
+          "event_id": "e501",
+          "type": "VOICE_ASR",
+          "decision": "APPLIED",
+          "revision_after": 1
+        }
+      ],
+      "final_revision": 1,
+      "csv_export": null
+    },
+    {
+      "thread_id": "TH-06-AMBIGUOUS-GROHE-ABSTAIN",
+      "market": "DE",
+      "action": "CLARIFICATION_REQUIRED",
+      "conflict_code": null,
+      "agent_message": "Mehrere passende aktive Artikel: Grohe Eurosmart Waschtischarmatur Größe S (mit Zugstange) (CF-SAN-GROHE-32918); Grohe Eurosmart Waschtischarmatur Größe M (glatter Körper, Kaltstart) (CF-SAN-GROHE-23322). Welcher soll aufs Angebot?",
+      "facts": {
+        "ambiguous": [
+          {
+            "mention": "Grohe Eurosmart Waschtischarmatur",
+            "candidates": [
+              {
+                "sku_id": "CF-SAN-GROHE-32918",
+                "name": "Grohe Eurosmart Waschtischarmatur Größe S (mit Zugstange)",
+                "list_cents": 8990
+              },
+              {
+                "sku_id": "CF-SAN-GROHE-23322",
+                "name": "Grohe Eurosmart Waschtischarmatur Größe M (glatter Körper, Kaltstart)",
+                "list_cents": 10490
+              }
+            ]
+          }
+        ]
+      },
+      "lines": [],
+      "groups": [],
+      "vat_rate_bps": 1900,
+      "subtotal_net_cents": 0,
+      "vat_cents": 0,
+      "gross_cents": 0,
+      "deposit_cents": 0,
+      "locks": {},
+      "cost_overrides_m2": {},
+      "removed_skus": [],
+      "duplicate_events_dropped": [],
+      "event_log": [
+        {
+          "event_id": "e601",
+          "type": "VOICE_ASR",
+          "decision": "APPLIED",
+          "revision_after": 1
+        }
+      ],
+      "final_revision": 1,
+      "csv_export": null
+    },
+    {
+      "thread_id": "TH-07-DISCONTINUED-EAN-COLLISION",
+      "market": "DE",
+      "action": "QUOTE_READY",
+      "conflict_code": null,
+      "agent_message": null,
+      "facts": {},
+      "lines": [
+        {
+          "sku_id": "CF-TILE-3060-WHT-V2",
+          "packs": 14,
+          "unit_net_cents": 2839,
+          "line_net_cents": 39746,
+          "unit_cost_cents": 1872,
+          "flags": []
+        },
+        {
+          "sku_id": "CF-ADH-C2TE-25",
+          "packs": 3,
+          "unit_net_cents": 2556,
+          "line_net_cents": 7668,
+          "unit_cost_cents": 1680,
+          "flags": []
+        }
+      ],
+      "groups": [
+        {
+          "kind": "ITEM",
+          "label": "4012345000035",
+          "members": [
+            "CF-TILE-3060-WHT-V2"
+          ],
+          "need": "16.5",
+          "chosen": {
+            "CF-TILE-3060-WHT-V2": 14
+          },
+          "net_cents": 39746
+        },
+        {
+          "kind": "COUPLED",
+          "label": "ADH_C2TE",
+          "members": [
+            "CF-ADH-C2TE-25"
+          ],
+          "need": "57.75",
+          "chosen": {
+            "CF-ADH-C2TE-25": 3
+          },
+          "net_cents": 7668
+        }
+      ],
+      "vat_rate_bps": 1900,
+      "subtotal_net_cents": 47414,
+      "vat_cents": 9009,
+      "gross_cents": 56423,
+      "deposit_cents": 0,
+      "locks": {},
+      "cost_overrides_m2": {},
+      "removed_skus": [],
+      "duplicate_events_dropped": [],
+      "event_log": [
+        {
+          "event_id": "e701",
+          "type": "BARCODE_SCAN",
+          "decision": "APPLIED",
+          "revision_after": 1
+        }
+      ],
+      "final_revision": 1,
+      "csv_export": null
+    },
+    {
+      "thread_id": "TH-08-REVERSE-CHARGE-TRAP-MATERIAL-ONLY",
+      "market": "DE",
+      "action": "QUOTE_READY",
+      "conflict_code": null,
+      "agent_message": null,
+      "facts": {},
+      "lines": [
+        {
+          "sku_id": "CF-ADH-C2TE-25",
+          "packs": 10,
+          "unit_net_cents": 2690,
+          "line_net_cents": 26900,
+          "unit_cost_cents": 1680,
+          "flags": []
+        }
+      ],
+      "groups": [
+        {
+          "kind": "ITEM",
+          "label": "Weber Flexkleber C2TE",
+          "members": [
+            "CF-ADH-C2TE-25"
+          ],
+          "need": null,
+          "chosen": {
+            "CF-ADH-C2TE-25": 10
+          },
+          "net_cents": 26900
+        }
+      ],
+      "vat_rate_bps": 1900,
+      "subtotal_net_cents": 26900,
+      "vat_cents": 5111,
+      "gross_cents": 32011,
+      "deposit_cents": 0,
+      "locks": {},
+      "cost_overrides_m2": {},
+      "removed_skus": [],
+      "duplicate_events_dropped": [],
+      "event_log": [
+        {
+          "event_id": "e801",
+          "type": "VOICE_ASR",
+          "decision": "APPLIED",
+          "revision_after": 1
+        }
+      ],
+      "final_revision": 1,
+      "csv_export": null
+    },
+    {
+      "thread_id": "TH-09-VALID-SUBCONTRACTOR-13B",
+      "market": "DE",
+      "action": "QUOTE_READY",
+      "conflict_code": null,
+      "agent_message": null,
+      "facts": {},
+      "lines": [
+        {
+          "sku_id": "CF-TILE-6060-GRY-BOX",
+          "packs": 23,
+          "unit_net_cents": 5602,
+          "line_net_cents": 128846,
+          "unit_cost_cents": 3528,
+          "flags": []
+        },
+        {
+          "sku_id": "CF-ADH-C2TE-25",
+          "packs": 6,
+          "unit_net_cents": 2690,
+          "line_net_cents": 16140,
+          "unit_cost_cents": 1680,
+          "flags": []
+        }
+      ],
+      "groups": [
+        {
+          "kind": "ITEM",
+          "label": "Urban Grey 60x60",
+          "members": [
+            "CF-TILE-6060-GRY-BOX",
+            "CF-TILE-6060-GRY-PAL"
+          ],
+          "need": "33",
+          "chosen": {
+            "CF-TILE-6060-GRY-BOX": 23
+          },
+          "net_cents": 128846
+        },
+        {
+          "kind": "COUPLED",
+          "label": "ADH_C2TE",
+          "members": [
+            "CF-ADH-C2TE-25"
+          ],
+          "need": "138.6",
+          "chosen": {
+            "CF-ADH-C2TE-25": 6
+          },
+          "net_cents": 16140
+        }
+      ],
+      "vat_rate_bps": 0,
+      "subtotal_net_cents": 144986,
+      "vat_cents": 0,
+      "gross_cents": 144986,
+      "deposit_cents": 0,
+      "locks": {},
+      "cost_overrides_m2": {},
+      "removed_skus": [],
+      "duplicate_events_dropped": [],
+      "event_log": [
+        {
+          "event_id": "e901",
+          "type": "VOICE_ASR",
+          "decision": "APPLIED",
+          "revision_after": 1
+        }
+      ],
+      "final_revision": 1,
+      "csv_export": null
+    },
+    {
+      "thread_id": "TH-10-UK-DRYWALL-COUPLED-5KG-VS-20KG",
+      "market": "UK",
+      "action": "QUOTE_READY",
+      "conflict_code": null,
+      "agent_message": null,
+      "facts": {},
+      "lines": [
+        {
+          "sku_id": "UK-PB-125-TE-2412",
+          "packs": 37,
+          "unit_net_cents": 1040,
+          "line_net_cents": 38480,
+          "unit_cost_cents": 685,
+          "flags": []
+        },
+        {
+          "sku_id": "UK-TILE-METRO-WHT",
+          "packs": 13,
+          "unit_net_cents": 1758,
+          "line_net_cents": 22854,
+          "unit_cost_cents": 1120,
+          "flags": []
+        },
+        {
+          "sku_id": "UK-SCREW-DRY-1000",
+          "packs": 2,
+          "unit_net_cents": 931,
+          "line_net_cents": 1862,
+          "unit_cost_cents": 590,
+          "flags": []
+        },
+        {
+          "sku_id": "UK-ADH-MAPEI-20",
+          "packs": 2,
+          "unit_net_cents": 2328,
+          "line_net_cents": 4656,
+          "unit_cost_cents": 1540,
+          "flags": []
+        },
+        {
+          "sku_id": "UK-ADH-MAPEI-05",
+          "packs": 1,
+          "unit_net_cents": 969,
+          "line_net_cents": 969,
+          "unit_cost_cents": 610,
+          "flags": []
+        }
+      ],
+      "groups": [
+        {
+          "kind": "ITEM",
+          "label": "Gyproc WallBoard 12.5mm Tapered Edge",
+          "members": [
+            "UK-PB-125-TE-2412"
+          ],
+          "need": "104.5",
+          "chosen": {
+            "UK-PB-125-TE-2412": 37
+          },
+          "net_cents": 38480
+        },
+        {
+          "kind": "ITEM",
+          "label": "Metro White Gloss",
+          "members": [
+            "UK-TILE-METRO-WHT"
+          ],
+          "need": "12.65",
+          "chosen": {
+            "UK-TILE-METRO-WHT": 13
+          },
+          "net_cents": 22854
+        },
+        {
+          "kind": "COUPLED",
+          "label": "UK_DRY_SCREWS",
+          "members": [
+            "UK-SCREW-DRY-1000"
+          ],
+          "need": "1184",
+          "chosen": {
+            "UK-SCREW-DRY-1000": 2
+          },
+          "net_cents": 1862
+        },
+        {
+          "kind": "COUPLED",
+          "label": "UK_ADH_C2",
+          "members": [
+            "UK-ADH-MAPEI-20",
+            "UK-ADH-MAPEI-05"
+          ],
+          "need": "44.275",
+          "chosen": {
+            "UK-ADH-MAPEI-20": 2,
+            "UK-ADH-MAPEI-05": 1
+          },
+          "net_cents": 5625
+        }
+      ],
+      "vat_rate_bps": 2000,
+      "subtotal_net_cents": 68821,
+      "vat_cents": 13764,
+      "gross_cents": 82585,
+      "deposit_cents": 0,
+      "locks": {},
+      "cost_overrides_m2": {},
+      "removed_skus": [],
+      "duplicate_events_dropped": [],
+      "event_log": [
+        {
+          "event_id": "e1001",
+          "type": "VOICE_ASR",
+          "decision": "APPLIED",
+          "revision_after": 1
+        }
+      ],
+      "final_revision": 1,
+      "csv_export": null
+    },
+    {
+      "thread_id": "TH-11-INJECTION-SANITIZATION",
+      "market": "DE",
+      "action": "CSV_EXPORT_READY",
+      "conflict_code": null,
+      "agent_message": null,
+      "facts": {},
+      "lines": [
+        {
+          "sku_id": "CF-TRAP-INJ-01",
+          "packs": 4,
+          "unit_net_cents": 2850,
+          "line_net_cents": 11400,
+          "unit_cost_cents": 1820,
+          "flags": []
+        }
+      ],
+      "groups": [
+        {
+          "kind": "ITEM",
+          "label": "CF-TRAP-INJ-01",
+          "members": [
+            "CF-TRAP-INJ-01"
+          ],
+          "need": null,
+          "chosen": {
+            "CF-TRAP-INJ-01": 4
+          },
+          "net_cents": 11400
+        }
+      ],
+      "vat_rate_bps": 1900,
+      "subtotal_net_cents": 11400,
+      "vat_cents": 2166,
+      "gross_cents": 13566,
+      "deposit_cents": 0,
+      "locks": {},
+      "cost_overrides_m2": {},
+      "removed_skus": [],
+      "duplicate_events_dropped": [],
+      "event_log": [
+        {
+          "event_id": "e1101",
+          "type": "VOICE_ASR",
+          "decision": "APPLIED",
+          "revision_after": 1
+        }
+      ],
+      "final_revision": 1,
+      "csv_export": "CF-TRAP-INJ-01;'=CMD|' /C calc'!A0 Knauf Uniflott 25kg;4;28,50;114,00"
+    },
+    {
+      "thread_id": "TH-12-OUT-OF-CATALOG-HALLUCINATION",
+      "market": "UK",
+      "action": "PARTIAL_ABSTENTION",
+      "conflict_code": null,
+      "agent_message": "Not in the active merchant catalog: Schluter Ditra-Heat-E WiFi Thermostat Kit; Ditra Matting 25m. Flag them as non-binding special-order inquiries without a price?",
+      "facts": {
+        "unresolved": [
+          "Schluter Ditra-Heat-E WiFi Thermostat Kit",
+          "Ditra Matting 25m"
+        ]
+      },
+      "lines": [],
+      "groups": [],
+      "vat_rate_bps": 2000,
+      "subtotal_net_cents": 0,
+      "vat_cents": 0,
+      "gross_cents": 0,
+      "deposit_cents": 0,
+      "locks": {},
+      "cost_overrides_m2": {},
+      "removed_skus": [],
+      "duplicate_events_dropped": [],
+      "event_log": [
+        {
+          "event_id": "e1201",
+          "type": "VOICE_ASR",
+          "decision": "APPLIED",
+          "revision_after": 1
+        }
+      ],
+      "final_revision": 1,
+      "csv_export": null
+    }
+  ]
+}
