@@ -91,3 +91,34 @@ def test_live_budget_exhaustion_stops_requests(threads, golds, cat):
     r = evaluate(project(golds[GEOMETRY], "x"), threads, golds, cat, j)
     assert r["telemetry"]["served"] == "fallback"
     assert r["telemetry"]["error"] == "budget"
+
+
+def test_timeout_then_valid_retry(threads, golds, cat):
+    t = project(golds[GEOMETRY], "check")
+    def timeout(_):
+        raise TimeoutError
+    j = Judge(live=True, transport=timeout)
+    assert evaluate(t, threads, golds, cat, j)["telemetry"]["error"] == "TimeoutError"
+    j.transport = no_faults
+    assert evaluate(t, threads, golds, cat, j)["telemetry"]["served"] == "live"
+    assert j.stats["attempts"] == 2
+
+
+def test_batch_deadline_falls_back(threads, golds, cat):
+    j = Judge(live=True, transport=no_faults, started_ns=-100_000_000_000)
+    t = project(golds[GEOMETRY], "check")
+    r = evaluate(t, threads, golds, cat, j)
+    assert r["telemetry"]["error"] == "deadline"
+    assert j.stats["attempts"] == 0
+
+
+def test_corrupt_cache_can_be_rebuilt(tmp_path, monkeypatch):
+    import run_eval
+    monkeypatch.setattr(run_eval, "ART", tmp_path)
+    monkeypatch.delenv("CRAFTFOX_LIVE_LLM", raising=False)
+    cache = tmp_path / "judge_cache.json"
+    cache.write_text("{", encoding="utf-8")
+    assert run_eval.main([]) == 0
+    assert json.loads(cache.read_text(encoding="utf-8"))
+    calls = json.loads((tmp_path / "run_stats.json").read_text(encoding="utf-8"))
+    assert len(calls["mutation_calls"]) == 30 and len(calls["trace_calls"]) == 18

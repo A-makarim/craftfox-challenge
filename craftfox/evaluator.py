@@ -8,7 +8,9 @@ from decimal import Decimal
 from typing import Any
 
 from .catalog import Catalog, Product, csv_safe
-from .judge import DIMENSIONS, Judge
+from .judge import Judge
+from .rubric import DIMENSIONS
+from .reducer import order_events
 from .solver import PriceCtx, margin_ok, price_unit, unit_cost, vat_rate_bps
 
 # Stable precedence: specific causal faults before their downstream symptoms.
@@ -264,12 +266,13 @@ def primary(codes: list[str]) -> str | None:
 
 def judge_case(trace: dict[str, Any], gold: dict[str, Any], thread: dict[str, Any], cat: Catalog) -> dict[str, Any]:
     """Inputs for Layer 2: deterministic facts + candidate content. No IDs, summaries or notes."""
-    facts = {k: gold["facts"][k] for k in ("geometry", "ambiguous", "unresolved") if k in gold["facts"]}
+    facts = {k: gold["facts"][k] for k in ("geometry", "ambiguous", "unresolved", "quantity_updates") if k in gold["facts"]}
     if gold.get("removed_skus"):
         facts["removed_skus"] = gold["removed_skus"]
-    requests = [e.get("transcript") for e in thread["events"] if e.get("transcript")]
+    events, _ = order_events(thread["events"])
+    requests = [e["transcript"] for e in events if e.get("transcript")]
     return {
-        "requests": list(dict.fromkeys(requests)),
+        "requests": requests,
         "facts": facts,
         "candidate": {"agent_action": trace.get("agent_action"), "agent_message": trace.get("agent_message"),
                       "lines": [{"sku_id": ln.get("sku_id"), "packs": ln.get("packs")} for ln in trace.get("lines", []) or []]},
@@ -288,7 +291,7 @@ def evaluate(trace: dict[str, Any], threads: dict[str, dict[str, Any]], golds: d
             "verdict": "FAIL", "failure_code": "INVALID_TRACE", "all_failure_codes": ["INVALID_TRACE"],
             "layer1_violations": [{"code": "INVALID_TRACE", "detail": problem}],
             "layer2": {"scores": dict.fromkeys(DIMENSIONS), "violations": [], "evidence": [], "source": "skipped"},
-            "telemetry": {"served": "skipped", "tokens_in": 0, "tokens_out": 0, "cost_eur": 0, "latency_ms": 0},
+            "telemetry": {"served": "skipped", "tokens_in": 0, "tokens_out": 0, "cost_eur": 0, "latency_us": 0},
         }
     thread, gold = threads[trace["thread_id"]], golds[trace["thread_id"]]
     l1 = layer1(trace, thread, gold, cat)
