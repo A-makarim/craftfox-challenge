@@ -101,3 +101,27 @@ def test_nonpositive_scan_needs_confirmation(threads, cat, fx, qty):
     t["events"][0]["requested_m2_net"] = qty
     g = solve_thread(t, cat, fx)
     assert g["action"] == "CLARIFICATION_REQUIRED" and not g["lines"]
+
+
+def test_mixed_abstention_bills_only_the_resolved_subset(threads, cat, fx):
+    tid = "TH-12-OUT-OF-CATALOG-HALLUCINATION"
+    t = deepcopy(threads[tid])
+    t["events"].append(dict(type="BARCODE_SCAN", event_id="tiles", seq_ts=12001, base_revision=1,
+                            ean13="5012345000049", requested_m2_net=Decimal("11.5"), waste_bps=1000))
+    g = solve_thread(t, cat, fx)
+    c = project(g, "mixed")
+    assert c["agent_action"] == "PARTIAL_ABSTENTION" and len(c["lines"]) == 3
+    assert evaluate(c, {tid: t}, {tid: g}, cat, Judge())["verdict"] == "PASS"
+    c["lines"].clear()
+    assert "ITEM_MISSING" in evaluate(c, {tid: t}, {tid: g}, cat, Judge())["all_failure_codes"]
+
+
+def test_synthetic_order_combines_coupled_demand(threads, cat, fx):
+    t = deepcopy(threads[SCAN])
+    t["events"][0].update(requested_m2_net=Decimal(3), waste_bps=0)
+    t["events"].append(dict(t["events"][0], event_id="grey", seq_ts=7001, base_revision=1,
+                            ean13="4012345000011"))
+    g = solve_thread(t, cat, fx)
+    needs = [group for group in g["groups"] if group["kind"] == "COUPLED"]
+    assert len(needs) == 1 and Decimal(needs[0]["need"]) == Decimal("23.1")
+    assert needs[0]["chosen"] == {"CF-ADH-C2TE-25": 1}

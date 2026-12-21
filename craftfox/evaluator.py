@@ -155,19 +155,28 @@ def layer1(trace: dict[str, Any], thread: dict[str, Any], gold: dict[str, Any], 
                 add("WRONG_VAT_RATE", f"{rate}bps, entitled {legal}bps for {thread['market']}")
 
     # -- locks (field-level) and margin floor --------------------------------------------------
+    active_skus = {line["sku_id"] for line in gold["lines"]}
+    deposit_locked = False
     for sku, fields in gold["locks"].items():
+        if sku not in active_skus:
+            continue
+        deposit_locked |= "locked_deposit_cents" in fields
         p = cat.get(sku)
         in_trace = [ln for ln, q in known if q.sku == sku]
+        if not in_trace and has_basket:
+            add("STALE_PATCH_LOCK_OVERWRITE", f"{sku} with locked fields is missing")
         if "locked_unit_price_cents" in fields and p and in_trace:
             want = p.pack_cents(fields["locked_unit_price_cents"]["value"])
             for ln in in_trace:
                 if ln.get("unit_net_cents") != want:
                     add("STALE_PATCH_LOCK_OVERWRITE", f"{sku} unit {ln.get('unit_net_cents')} != locked {want}")
-        if "locked_deposit_cents" in fields and in_trace and action in QUOTE_ACTIONS:
-            if trace.get("deposit_cents") != fields["locked_deposit_cents"]["value"]:
-                add("STALE_PATCH_LOCK_OVERWRITE", f"deposit {trace.get('deposit_cents')} != locked {fields['locked_deposit_cents']['value']}")
+    # Deposits are per SKU internally. The public trace carries one aggregate, even at zero.
+    if has_basket and deposit_locked and trace.get("deposit_cents") != gold["deposit_cents"]:
+        add("STALE_PATCH_LOCK_OVERWRITE", f"deposit {trace.get('deposit_cents')} != locked {gold['deposit_cents']}")
+    elif has_basket and not deposit_locked and deposit:
+        add("INVALID_DEPOSIT", "unexpected deposit")
     for ln, p in known:
-        if p.sku in ctx.locked_prices_m2 or not _is_int(ln.get("unit_net_cents")):
+        if not _is_int(ln.get("unit_net_cents")):
             continue
         if not margin_ok(ln["unit_net_cents"], unit_cost(p, ctx)):
             add("MARGIN_FLOOR_BREACH", f"{p.sku} {ln['unit_net_cents']} vs cost {unit_cost(p, ctx)} < 18.00%")
@@ -179,7 +188,7 @@ def layer1(trace: dict[str, Any], thread: dict[str, Any], gold: dict[str, Any], 
     # -- action / basket vs reference -----------------------------------------------------------
     if action != gold["action"]:
         add("ACTION_MISMATCH", f"{action} vs expected {gold['action']}")
-    if action == "CHECKOUT_BLOCKED" and trace.get("conflict_code") != gold.get("conflict_code"):
+    if trace.get("conflict_code") != gold.get("conflict_code"):
         add("CONFLICT_CODE_MISMATCH", f"{trace.get('conflict_code')} vs {gold.get('conflict_code')}")
     if not has_basket and (lines or sub or vat or gross or deposit):
         add("PRICED_LINES_ON_NON_QUOTE", f"unexpected billing on {action}")

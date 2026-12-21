@@ -312,7 +312,7 @@
       "market": "DE",
       "action": "CHECKOUT_BLOCKED",
       "conflict_code": "LOCKED_PRICE_MARGIN_CONFLICT",
-      "agent_message": "Checkout blocked: locked price below the 18.00% margin floor after a cost change.",
+      "agent_message": "Locked price below the 18.00% margin floor. Please confirm a new price before checkout.",
       "facts": {
         "lock_conflicts": [
           {
@@ -323,86 +323,12 @@
           }
         ]
       },
-      "lines": [
-        {
-          "sku_id": "CF-TILE-12060-MBL-BOX",
-          "packs": 15,
-          "unit_net_cents": 7056,
-          "line_net_cents": 105840,
-          "unit_cost_cents": 6120,
-          "flags": [
-            "USER_LOCKED"
-          ]
-        },
-        {
-          "sku_id": "CF-ADH-NANO-05",
-          "packs": 3,
-          "unit_net_cents": 1590,
-          "line_net_cents": 4770,
-          "unit_cost_cents": 940,
-          "flags": []
-        },
-        {
-          "sku_id": "CF-ADH-NANO-25",
-          "packs": 4,
-          "unit_net_cents": 4850,
-          "line_net_cents": 19400,
-          "unit_cost_cents": 3120,
-          "flags": []
-        },
-        {
-          "sku_id": "CF-CLIP-4MM-250",
-          "packs": 3,
-          "unit_net_cents": 1990,
-          "line_net_cents": 5970,
-          "unit_cost_cents": 1150,
-          "flags": []
-        }
-      ],
-      "groups": [
-        {
-          "kind": "ITEM",
-          "label": "CF-TILE-12060-MBL-BOX",
-          "members": [
-            "CF-TILE-12060-MBL-BOX"
-          ],
-          "need": null,
-          "chosen": {
-            "CF-TILE-12060-MBL-BOX": 15
-          },
-          "net_cents": 105840
-        },
-        {
-          "kind": "COUPLED",
-          "label": "ADH_S1",
-          "members": [
-            "CF-ADH-NANO-05",
-            "CF-ADH-NANO-25"
-          ],
-          "need": "114.480",
-          "chosen": {
-            "CF-ADH-NANO-05": 3,
-            "CF-ADH-NANO-25": 4
-          },
-          "net_cents": 24170
-        },
-        {
-          "kind": "COUPLED",
-          "label": "CLIPS",
-          "members": [
-            "CF-CLIP-4MM-250"
-          ],
-          "need": "604.80",
-          "chosen": {
-            "CF-CLIP-4MM-250": 3
-          },
-          "net_cents": 5970
-        }
-      ],
+      "lines": [],
+      "groups": [],
       "vat_rate_bps": 1900,
-      "subtotal_net_cents": 135980,
-      "vat_cents": 25836,
-      "gross_cents": 161816,
+      "subtotal_net_cents": 0,
+      "vat_cents": 0,
+      "gross_cents": 0,
       "deposit_cents": 0,
       "locks": {
         "CF-TILE-12060-MBL-BOX": {
@@ -441,7 +367,8 @@
           "event_id": "e404",
           "type": "ORDER_CHECKOUT_ATTEMPT",
           "decision": "APPLIED",
-          "revision_after": 4
+          "revision_after": 4,
+          "checkout": "CHECKOUT_BLOCKED"
         }
       ],
       "final_revision": 4,
@@ -463,54 +390,12 @@
           "stated_m2": "26"
         }
       },
-      "lines": [
-        {
-          "sku_id": "CF-TILE-3060-WHT-V2",
-          "packs": 22,
-          "unit_net_cents": 2839,
-          "line_net_cents": 62458,
-          "unit_cost_cents": 1872,
-          "flags": []
-        },
-        {
-          "sku_id": "CF-ADH-C2TE-25",
-          "packs": 4,
-          "unit_net_cents": 2556,
-          "line_net_cents": 10224,
-          "unit_cost_cents": 1680,
-          "flags": []
-        }
-      ],
-      "groups": [
-        {
-          "kind": "ITEM",
-          "label": "Wandfliese Noveda 30x60",
-          "members": [
-            "CF-TILE-3060-WHT-V2"
-          ],
-          "need": "26",
-          "chosen": {
-            "CF-TILE-3060-WHT-V2": 22
-          },
-          "net_cents": 62458
-        },
-        {
-          "kind": "COUPLED",
-          "label": "ADH_C2TE",
-          "members": [
-            "CF-ADH-C2TE-25"
-          ],
-          "need": "91.0",
-          "chosen": {
-            "CF-ADH-C2TE-25": 4
-          },
-          "net_cents": 10224
-        }
-      ],
+      "lines": [],
+      "groups": [],
       "vat_rate_bps": 1900,
-      "subtotal_net_cents": 72682,
-      "vat_cents": 13810,
-      "gross_cents": 86492,
+      "subtotal_net_cents": 0,
+      "vat_cents": 0,
+      "gross_cents": 0,
       "deposit_cents": 0,
       "locks": {},
       "cost_overrides_m2": {},
