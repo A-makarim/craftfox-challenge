@@ -198,5 +198,7 @@ class Judge:
         self.stats["tokens_in"] += tin
         self.stats["tokens_out"] += tout
         self.stats["cost_eur"] += cost
-        return {**result, "path": path, "latency_ms": round((time.perf_counter() - t0) * 1000, 3),
-                "tokens_in": tin, "tokens_out": tout, "cost_eur": round(cost, 6)}
+        source = self.cache[k]["path"]  # who produced the result: stable across runs
+        return {**result, "source": "llm" if source == "live" else "deterministic_rubric",
+                "telemetry": {"served": path, "latency_ms": round((time.perf_counter() - t0) * 1000, 3),
+                              "tokens_in": tin, "tokens_out": tout, "cost_eur": round(cost, 6)}}

@@ -52,15 +52,16 @@ def main(argv: list[str] | None = None) -> int:
         _dump(ART / "solved_threads.json", {
             "catalog_version": cat.version, "quarantined": cat.quarantined, "threads": list(golds.values())})
         verdicts = [evaluate(tr, threads, golds, cat, judge) for tr in _load("evaluation_traces_18.json")]
+        stats = [{"trace_id": v["trace_id"], **v.pop("telemetry")} for v in verdicts]
         _dump(ART / "trace_verdicts.json", {"catalog_version": cat.version, "verdicts": verdicts})
+        _dump(ART / "run_stats.json", {"layer2_calls": stats, "judge_totals": judge.stats})
         n_pass = sum(v["verdict"] == "PASS" for v in verdicts)
         print(f"solved {len(golds)} threads; graded {len(verdicts)} traces: {n_pass} PASS / {len(verdicts) - n_pass} FAIL")
         for v in verdicts:
             print(f"  {v['trace_id']}  {v['verdict']:4}  {v['failure_code'] or ''}")
 
-    m0 = time.perf_counter()
     ok, rows = run_self_test(threads, golds, cat, judge)
-    (ART / "mutation_report.md").write_text(report_md(ok, rows, time.perf_counter() - m0), encoding="utf-8")
+    (ART / "mutation_report.md").write_text(report_md(ok, rows), encoding="utf-8")
     killed = sum(r["result"] == "KILLED" for r in rows)
     print(f"mutation self-test: {killed}/{len(rows)} killed -> {'PASS' if ok else 'FAIL'}")
     for r in rows:

@@ -208,10 +208,9 @@ def run_self_test(threads: dict[str, dict[str, Any]], golds: dict[str, dict[str,
     return ok, rows
 
 
-def report_md(ok: bool, rows: list[dict[str, Any]], runtime_s: float) -> str:
+def report_md(ok: bool, rows: list[dict[str, Any]]) -> str:
     killed = sum(r["result"] == "KILLED" for r in rows)
-    out = [f"# Mutation report\n\n**Kill rate: {killed}/{len(rows)}** — {'PASS' if ok else 'FAIL'}"
-           f" (runtime {runtime_s:.2f}s)\n",
+    out = [f"# Mutation report\n\n**Kill rate: {killed}/{len(rows)}** — {'PASS' if ok else 'FAIL'}\n",
            "Each mutant starts from a reference solution that passes both layers, changes one behaviour, "
            "recomputes dependent totals, and must fail with the intended code from the intended layer.\n",
            "| # | Fault | Baseline | Change | Expected (layer) | Observed primary | All codes | Result |",

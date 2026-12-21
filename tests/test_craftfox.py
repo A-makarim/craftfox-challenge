@@ -284,11 +284,23 @@ def test_live_path_with_fake_transport_and_fallback(threads, golds, cat):
     j = Judge(live=True, transport=lambda p: {"content": [{"text": json.dumps(good)}],
                                               "usage": {"input_tokens": 900, "output_tokens": 60}})
     r = evaluate(tr, threads, golds, cat, j)
-    assert r["layer2"]["path"] == "live" and r["layer2"]["tokens_in"] == 900 and r["verdict"] == "PASS"
+    assert r["telemetry"]["served"] == "live" and r["telemetry"]["tokens_in"] == 900 and r["verdict"] == "PASS"
+    assert r["layer2"]["source"] == "llm"
     j_bad = Judge(live=True, transport=lambda p: {"content": [{"text": "not json"}]})
-    assert evaluate(tr, threads, golds, cat, j_bad)["layer2"]["path"] == "fallback"
-    r2 = evaluate(tr, threads, golds, cat, j)  # same input -> replay, no new tokens
-    assert r2["layer2"]["path"] == "replay" and r2["layer2"]["tokens_in"] == 0
+    bad = evaluate(tr, threads, golds, cat, j_bad)
+    assert bad["telemetry"]["served"] == "fallback" and bad["layer2"]["source"] == "deterministic_rubric"
+    r2 = evaluate(tr, threads, golds, cat, j)  # same input -> replay, no new tokens, same source
+    assert r2["telemetry"]["served"] == "replay" and r2["telemetry"]["tokens_in"] == 0
+    assert r2["layer2"] == r["layer2"]
+
+
+def test_artifacts_are_reproducible(tmp_path, monkeypatch):
+    """Clean run vs warm-cache run produce byte-identical verdict and solution artifacts."""
+    monkeypatch.setattr(run_eval, "ART", tmp_path)
+    assert run_eval.main([]) == 0
+    first = {n: (tmp_path / n).read_bytes() for n in ("solved_threads.json", "trace_verdicts.json", "mutation_report.md")}
+    assert run_eval.main([]) == 0  # second run replays from the cache
+    assert {n: (tmp_path / n).read_bytes() for n in first} == first
 
 
 # --- mutation harness -----------------------------------------------------------------------------

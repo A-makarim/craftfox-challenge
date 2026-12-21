@@ -229,5 +229,6 @@ def evaluate(trace: dict[str, Any], threads: dict[str, dict[str, Any]], golds: d
         "failure_code": primary(codes),
         "all_failure_codes": sorted(codes, key=lambda c: PRECEDENCE.index(c) if c in PRECEDENCE else 999),
         "layer1_violations": l1,
-        "layer2": l2,
+        "layer2": {k: val for k, val in l2.items() if k != "telemetry"},
+        "telemetry": l2["telemetry"],  # run-dependent; written to run_stats.json, not the verdict artifact
     }
