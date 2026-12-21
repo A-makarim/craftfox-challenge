@@ -99,7 +99,7 @@ def repair_mojibake(s: str) -> str:
 
 def csv_safe(text: str) -> str:
     """Neutralise spreadsheet formula injection for export (OWASP: prefix with ')."""
-    return "'" + text if text.lstrip(" ").startswith(_FORMULA_PREFIXES) or text.startswith(_FORMULA_PREFIXES) else text
+    return "'" + text if text.lstrip().startswith(_FORMULA_PREFIXES) or text.startswith(_FORMULA_PREFIXES) else text
 
 
 def parse_needs(rule: str) -> tuple[tuple[Need, ...], str | None]:
@@ -143,7 +143,7 @@ def load_catalog(path: Path) -> Catalog:
             if cov <= 0:
                 quarantined[sku] = "NON_POSITIVE_COVERAGE"
                 continue
-            # NB: EAN-13 checksums are invalid on ~96% of this feed; we do NOT quarantine on checksum.
+            # NB: EAN-13 checksums are invalid on 96 of 105 rows; we do NOT quarantine on checksum.
             products[sku] = Product(
                 sku=sku, ean=row["ean13"].strip(), market=market,
                 name=repair_mojibake(row["name"].strip()), category=row["category"].strip(),

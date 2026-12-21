@@ -438,7 +438,7 @@
       "layer1_violations": [
         {
           "code": "CSV_FORMULA_INJECTION",
-          "detail": "unsafe cell \"=CMD|' /C calc'!A0 Knauf\""
+          "detail": "unescaped spreadsheet prefix"
         }
       ],
       "layer2": {
