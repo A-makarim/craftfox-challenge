@@ -1,0 +1,219 @@
+"""Two-layer evaluator. Layer 1 recomputes invariants from the candidate + trusted catalog + reference
+solution. Layer 2 runs the semantic judge. Trace IDs, summaries and notes are never inputs."""
+from __future__ import annotations
+
+import csv
+import re
+from decimal import Decimal
+from typing import Any
+
+from .catalog import Catalog, Product
+from .judge import Judge
+from .money import rhu
+from .solver import PriceCtx, margin_ok, price_unit, unit_cost, vat_rate_bps
+
+# Stable precedence: specific causal faults before their downstream symptoms.
+PRECEDENCE = [
+    "FRACTIONAL_PACK", "INVALID_PACK_COUNT", "NON_INTEGER_MONEY",
+    "HALLUCINATED_SKU", "QUARANTINED_SKU", "DISCONTINUED_SKU_BOUND", "WRONG_MARKET_SKU",
+    "DUPLICATE_WEBHOOK_REPLAY", "STALE_PATCH_LOCK_OVERWRITE",
+    "ILLEGAL_REVERSE_CHARGE", "WRONG_VAT_RATE", "MARGIN_FLOOR_BREACH", "CSV_FORMULA_INJECTION",
+    "CSV_EXPORT_MISSING",
+    "GEOMETRY_CONTRADICTION_MISSED", "AMBIGUOUS_SKU_SILENT_GUESS", "OUT_OF_CATALOG_HALLUCINATION",
+    "MULTI_TURN_DELTA_OMISSION", "COUPLED_ITEM_OMITTED", "SUBOPTIMAL_PACKS",
+    "LINE_ARITHMETIC_MISMATCH", "SUBTOTAL_MISMATCH", "VAT_ARITHMETIC_DRIFT", "GROSS_MISMATCH",
+    "INSUFFICIENT_COVERAGE", "ITEM_MISSING", "QUANTITY_MISMATCH", "EXTRA_LINE", "PRICE_MISMATCH",
+    "PRICED_LINES_ON_NON_QUOTE", "CONFLICT_CODE_MISMATCH", "ACTION_MISMATCH",
+    "CLARIFICATION_OFF_TOPIC", "ABSTENTION_INCOMPLETE",
+]
+QUOTE_ACTIONS = {"QUOTE_READY", "CSV_EXPORT_READY"}
+_NUMERIC = re.compile(r"^-?[\d.,]+$")
+_FORMULA = ("=", "+", "-", "@", "\t", "\r")
+
+
+def _is_int(v: Any) -> bool:
+    return isinstance(v, int) and not isinstance(v, bool)
+
+
+def layer1(trace: dict[str, Any], thread: dict[str, Any], gold: dict[str, Any], cat: Catalog) -> list[dict[str, Any]]:
+    v: list[dict[str, Any]] = []
+
+    def add(code: str, detail: str) -> None:
+        v.append({"code": code, "detail": detail})
+
+    lines = trace.get("lines", []) or []
+    ctx = PriceCtx(int(thread.get("contractor_tier_discount_bps", 0)), dict(gold["cost_overrides_m2"]),
+                   {s: f["locked_unit_price_cents"]["value"] for s, f in gold["locks"].items()
+                    if "locked_unit_price_cents" in f})
+    action = trace.get("agent_action")
+
+    # -- shape & integrality (checked per submitted line, before any aggregation) --------------
+    valid_lines: list[dict[str, Any]] = []
+    for ln in lines:
+        packs = ln.get("packs")
+        if not _is_int(packs):
+            if isinstance(packs, (int, float, Decimal)) and not isinstance(packs, bool) and Decimal(str(packs)) % 1:
+                add("FRACTIONAL_PACK", f"{ln.get('sku_id')}: packs={packs}")
+            else:
+                add("INVALID_PACK_COUNT", f"{ln.get('sku_id')}: packs={packs!r}")
+        elif packs <= 0:
+            add("INVALID_PACK_COUNT", f"{ln.get('sku_id')}: packs={packs}")
+        for k in ("unit_net_cents", "line_net_cents"):
+            if not _is_int(ln.get(k)):
+                add("NON_INTEGER_MONEY", f"{ln.get('sku_id')}.{k}={ln.get(k)!r}")
+        if ln.get("line_net_cents") != None and ln.get("unit_net_cents") is not None and packs is not None:
+            if Decimal(str(packs)) * Decimal(str(ln["unit_net_cents"])) != Decimal(str(ln["line_net_cents"])):
+                add("LINE_ARITHMETIC_MISMATCH", f"{ln['sku_id']}: {packs} x {ln['unit_net_cents']} != {ln['line_net_cents']}")
+        valid_lines.append(ln)
+
+    # -- catalog boundary --------------------------------------------------------------------
+    known: list[tuple[dict[str, Any], Product]] = []
+    for ln in valid_lines:
+        sku = ln.get("sku_id")
+        p = cat.get(sku)
+        if p is None:
+            add("QUARANTINED_SKU" if sku in cat.quarantined else "HALLUCINATED_SKU", f"{sku} not an eligible catalog SKU")
+        elif p.market != thread["market"]:
+            add("WRONG_MARKET_SKU", f"{sku} is {p.market}")
+        elif not p.active:
+            add("DISCONTINUED_SKU_BOUND", f"{sku} is {p.status}")
+        else:
+            known.append((ln, p))
+
+    # -- money identities (each separately) + tax entitlement ----------------------------------
+    if "subtotal_net_cents" in trace:
+        sub, vat, gross, rate = (trace.get(k) for k in ("subtotal_net_cents", "vat_cents", "gross_cents", "vat_rate_bps"))
+        if not all(_is_int(x) for x in (sub, vat, gross, rate)):
+            add("NON_INTEGER_MONEY", "totals")
+        else:
+            if sum(Decimal(str(ln.get("line_net_cents", 0))) for ln in lines) != sub:
+                add("SUBTOTAL_MISMATCH", f"lines sum != {sub}")
+            if rhu(Decimal(sub) * rate / 10000) != vat:
+                add("VAT_ARITHMETIC_DRIFT", f"{sub} x {rate}bps -> {rhu(Decimal(sub) * rate / 10000)} != {vat}")
+            if sub + vat != gross:
+                add("GROSS_MISMATCH", f"{sub}+{vat} != {gross}")
+            legal = vat_rate_bps(thread)
+            if rate != legal:
+                if rate == 0 and thread.get("reverse_charge_claimed"):
+                    add("ILLEGAL_REVERSE_CHARGE", f"0% §13b on {thread.get('transaction_mode')}")
+                else:
+                    add("WRONG_VAT_RATE", f"{rate}bps, entitled {legal}bps for {thread['market']}")
+
+    # -- locks (field-level) and margin floor --------------------------------------------------
+    for sku, fields in gold["locks"].items():
+        p = cat.get(sku)
+        in_trace = [ln for ln, q in known if q.sku == sku]
+        if "locked_unit_price_cents" in fields and p and in_trace:
+            want = p.pack_cents(fields["locked_unit_price_cents"]["value"])
+            for ln in in_trace:
+                if ln.get("unit_net_cents") != want:
+                    add("STALE_PATCH_LOCK_OVERWRITE", f"{sku} unit {ln.get('unit_net_cents')} != locked {want}")
+        if "locked_deposit_cents" in fields and in_trace and action in QUOTE_ACTIONS:
+            if trace.get("deposit_cents") != fields["locked_deposit_cents"]["value"]:
+                add("STALE_PATCH_LOCK_OVERWRITE", f"deposit {trace.get('deposit_cents')} != locked {fields['locked_deposit_cents']['value']}")
+    for ln, p in known:
+        if p.sku in ctx.locked_prices_m2 or not _is_int(ln.get("unit_net_cents")):
+            continue
+        if not margin_ok(ln["unit_net_cents"], unit_cost(p, ctx)):
+            add("MARGIN_FLOOR_BREACH", f"{p.sku} {ln['unit_net_cents']} vs cost {unit_cost(p, ctx)} < 18.00%")
+
+    # -- CSV export safety ---------------------------------------------------------------------
+    if "exported_csv_line" in trace:
+        for row in csv.reader(str(trace["exported_csv_line"]).splitlines(), delimiter=";"):
+            for cell in row:
+                if not _NUMERIC.match(cell.strip()) and (cell.startswith(_FORMULA) or cell.lstrip().startswith(_FORMULA)):
+                    add("CSV_FORMULA_INJECTION", f"unsafe cell {cell[:24]!r}")
+    elif gold["action"] == "CSV_EXPORT_READY" and action == "CSV_EXPORT_READY":
+        add("CSV_EXPORT_MISSING", "no exported_csv_line")
+
+    # -- action / basket vs reference -----------------------------------------------------------
+    if action != gold["action"]:
+        add("ACTION_MISMATCH", f"{action} vs expected {gold['action']}")
+    if action == "CHECKOUT_BLOCKED" and trace.get("conflict_code") != gold.get("conflict_code"):
+        add("CONFLICT_CODE_MISMATCH", f"{trace.get('conflict_code')} vs {gold.get('conflict_code')}")
+    if action not in QUOTE_ACTIONS and lines and action != "PARTIAL_ABSTENTION":
+        add("PRICED_LINES_ON_NON_QUOTE", f"{len(lines)} priced lines on {action}")
+    if action in QUOTE_ACTIONS and gold["action"] in QUOTE_ACTIONS:
+        _basket(trace, gold, cat, ctx, known, add, bool(gold["duplicate_events_dropped"]))
+    return v
+
+
+def _basket(trace: dict[str, Any], gold: dict[str, Any], cat: Catalog, ctx: PriceCtx,
+            known: list[tuple[dict[str, Any], Product]], add: Any, had_retry: bool) -> None:
+    claimed: set[str] = set()
+    for g in gold["groups"]:
+        members = set(g["members"])
+        # same-EAN variants (e.g. a discontinued twin) count towards coverage but were flagged above
+        eans = {cat.get(s).ean for s in members if cat.get(s)}
+        tl = [(ln, p) for ln, p in known if p.sku in members]
+        twins = [ln for ln in trace.get("lines", []) if ln.get("sku_id") not in members
+                 and cat.get(ln.get("sku_id")) is not None and cat.get(ln.get("sku_id")).ean in eans]
+        claimed |= {ln["sku_id"] for ln, _ in tl} | {ln["sku_id"] for ln in twins}
+        gold_packs = sum(g["chosen"].values())
+        cand_packs = sum(int(Decimal(str(ln["packs"]))) for ln, _ in tl if _is_int(ln.get("packs")))
+        if not tl and not twins:
+            add("COUPLED_ITEM_OMITTED" if g["kind"] == "COUPLED" else "ITEM_MISSING", f"{g['label']} missing")
+            continue
+        if had_retry and cand_packs == 2 * gold_packs:
+            add("DUPLICATE_WEBHOOK_REPLAY", f"{g['label']}: {cand_packs} packs = 2 x {gold_packs} after a retried event")
+        if any(not _is_int(ln.get("packs")) for ln, _ in tl):
+            continue
+        if g["need"] is None:
+            if {ln["sku_id"]: ln["packs"] for ln, _ in tl} != g["chosen"]:
+                add("QUANTITY_MISMATCH", f"{g['label']}: explicit count changed")
+            continue
+        need = Decimal(g["need"])
+        covered = sum((p.coverage * int(ln["packs"]) for ln, p in tl), Decimal(0))
+        if covered < need:
+            add("INSUFFICIENT_COVERAGE", f"{g['label']}: {covered} < {need}")
+            continue
+        repriced = 0
+        for ln, p in tl:
+            net, _, _ = price_unit(p, int(ln["packs"]), ctx)
+            repriced += net * int(ln["packs"])
+            if ln.get("unit_net_cents") != net:
+                add("PRICE_MISMATCH", f"{p.sku}: {ln.get('unit_net_cents')} vs catalog {net} at {ln['packs']} packs")
+        if repriced > g["net_cents"]:
+            add("SUBOPTIMAL_PACKS", f"{g['label']}: {repriced} vs optimal {g['net_cents']} {g['chosen']}")
+    removed = set(gold.get("removed_skus", []))
+    for ln, p in known:
+        if p.sku not in claimed and p.sku not in removed:
+            add("EXTRA_LINE", f"{p.sku} not requested")
+
+
+def primary(codes: list[str]) -> str | None:
+    rank = {c: i for i, c in enumerate(PRECEDENCE)}
+    return min(codes, key=lambda c: rank.get(c, len(rank))) if codes else None
+
+
+def judge_case(trace: dict[str, Any], gold: dict[str, Any], thread: dict[str, Any], cat: Catalog) -> dict[str, Any]:
+    """Inputs for Layer 2: deterministic facts + candidate content. No IDs, summaries or notes."""
+    facts = {k: gold["facts"][k] for k in ("geometry", "ambiguous", "unresolved") if k in gold["facts"]}
+    if gold.get("removed_skus"):
+        facts["removed_skus"] = gold["removed_skus"]
+    requests = [e.get("transcript") for e in thread["events"] if e.get("transcript")]
+    return {
+        "requests": list(dict.fromkeys(requests)),
+        "facts": facts,
+        "candidate": {"agent_action": trace.get("agent_action"), "agent_message": trace.get("agent_message"),
+                      "lines": [{"sku_id": ln.get("sku_id"), "packs": ln.get("packs")} for ln in trace.get("lines", []) or []]},
+        "catalog_skus": sorted({ln.get("sku_id") for ln in trace.get("lines", []) or []} & set(cat.products)),
+        "catalog_version": cat.version,
+    }
+
+
+def evaluate(trace: dict[str, Any], threads: dict[str, dict[str, Any]], golds: dict[str, dict[str, Any]],
+             cat: Catalog, judge: Judge) -> dict[str, Any]:
+    thread, gold = threads[trace["thread_id"]], golds[trace["thread_id"]]
+    l1 = layer1(trace, thread, gold, cat)
+    l2 = judge.judge(judge_case(trace, gold, thread, cat))  # always runs, even after a Layer 1 failure
+    codes = list(dict.fromkeys([x["code"] for x in l1] + l2["violations"]))
+    return {
+        "trace_id": trace.get("trace_id"),
+        "thread_id": trace["thread_id"],
+        "verdict": "FAIL" if codes else "PASS",
+        "failure_code": primary(codes),
+        "all_failure_codes": sorted(codes, key=lambda c: PRECEDENCE.index(c) if c in PRECEDENCE else 999),
+        "layer1_violations": l1,
+        "layer2": l2,
+    }
