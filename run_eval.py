@@ -29,7 +29,8 @@ def _load(name: str) -> Any:
 
 
 def _dump(path: Path, obj: Any) -> None:
-    path.write_text(json.dumps(obj, indent=2, ensure_ascii=False, default=str) + "\n", encoding="utf-8")
+    # newline="\n": byte-identical artifacts on every OS (Windows would otherwise write CRLF)
+    path.write_text(json.dumps(obj, indent=2, ensure_ascii=False, default=str) + "\n", encoding="utf-8", newline="\n")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -38,13 +39,20 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--no-cache", action="store_true", help="ignore the Layer 2 replay cache")
     args = ap.parse_args(argv)
 
-    t0 = time.perf_counter()
+    t0 = time.perf_counter_ns()
     ART.mkdir(exist_ok=True)
     cat = load_catalog(DATA / "merchant_catalog_hostile.csv")
     fixtures = load_fixtures(DATA / "extraction_fixtures.json")
     threads = {t["thread_id"]: t for t in _load("whatsapp_event_streams.json")}
     cache_path = ART / "judge_cache.json"
-    cache = {} if args.no_cache or not cache_path.exists() else json.loads(cache_path.read_text(encoding="utf-8"))
+    cache: dict[str, Any] = {}
+    if not args.no_cache and cache_path.is_file():
+        try:
+            loaded = json.loads(cache_path.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                cache = loaded
+        except (ValueError, OSError):
+            print("Ignoring unreadable judge cache.", file=sys.stderr)
     judge = Judge.from_env(cache)
     golds = {tid: solve_thread(t, cat, fixtures) for tid, t in threads.items()}
     trace_calls: list[dict[str, Any]] = []
@@ -60,8 +68,9 @@ def main(argv: list[str] | None = None) -> int:
         for v in verdicts:
             print(f"  {v['trace_id']}  {v['verdict']:4}  {v['failure_code'] or ''}")
 
+    mutation_start = len(judge.calls)
     ok, rows = run_self_test(threads, golds, cat, judge)
-    (ART / "mutation_report.md").write_text(report_md(ok, rows), encoding="utf-8")
+    (ART / "mutation_report.md").write_text(report_md(ok, rows), encoding="utf-8", newline="\n")
     killed = sum(r["result"] == "KILLED" for r in rows)
     print(f"mutation self-test: {killed}/{len(rows)} killed -> {'PASS' if ok else 'FAIL'}")
     for r in rows:
@@ -71,11 +80,12 @@ def main(argv: list[str] | None = None) -> int:
     _dump(cache_path, judge.cache)
     # written last so the totals cover the whole invocation (traces + mutation harness)
     _dump(ART / "run_stats.json", {"mode": "self-test-mutations" if args.self_test_mutations else "full",
-                                   "trace_calls": trace_calls, "judge_totals": judge.stats})
+                                   "trace_calls": trace_calls, "mutation_calls": judge.calls[mutation_start:],
+                                   "judge_totals": judge.stats})
     s = judge.stats
     print(f"layer2: replay={s['replay']} fallback={s['fallback']} live={s['live']} "
           f"tokens={s['tokens_in']}/{s['tokens_out']} cost=EUR {s['cost_eur']:.4f}")
-    print(f"total runtime {time.perf_counter() - t0:.2f}s")
+    print(f"total runtime {(time.perf_counter_ns() - t0) // 1_000_000} ms")
     if not ok:  # explicit exit, not assert, so `python -O` cannot strip the gate
         return 1
     return 0

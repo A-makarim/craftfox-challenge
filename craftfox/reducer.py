@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from decimal import Decimal
-from typing import Any
+from typing import Any, Callable
 
 from .extraction import Intent, Mention, extract
 
@@ -12,6 +12,7 @@ from .extraction import Intent, Mention, extract
 class Item:
     mention: Mention
     source_event: str
+    quantity_updated: bool = False
 
 
 @dataclass
@@ -29,7 +30,7 @@ class ThreadState:
     cost_overrides_m2: dict[str, int] = field(default_factory=dict)  # thread-local, never global
     geometry: dict[str, Any] | None = None
     csv_export: bool = False
-    checkout_attempted: bool = False
+    checkout_blocked: bool = False
     extraction_misses: list[str] = field(default_factory=list)
     revision: int = 0
     log: list[dict[str, Any]] = field(default_factory=list)
@@ -53,13 +54,15 @@ def order_events(events: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], li
 
 
 def reduce_thread(thread: dict[str, Any], fixtures: dict[str, Any],
-                  resolve_same_product: Any) -> ThreadState:
+                  resolve_same_product: Callable[[str, Mention], bool],
+                  checkout_gate: Callable[[ThreadState], bool]) -> ThreadState:
     """resolve_same_product(query_a, query_b_or_mention) -> bool is injected by the solver (catalog-aware)."""
     st = ThreadState()
     events, st.duplicates_dropped = order_events(thread["events"])
     for ev in events:
         eid, etype = ev["event_id"], ev["type"]
         decision = "APPLIED"
+        checkout: dict[str, str] = {}
         if etype == "STALE_AGENT_PATCH":
             if int(ev["base_revision"]) < st.lock_revision():
                 decision = "REJECTED_STALE_PATCH"  # predates a craftsman UI lock: never overwrite
@@ -75,14 +78,20 @@ def reduce_thread(thread: dict[str, Any], fixtures: dict[str, Any],
         elif etype == "CATALOG_COST_HIKE":
             st.cost_overrides_m2[ev["sku_id"]] = int(ev["new_wholesale_cost_per_m2_cents"])
         elif etype == "ORDER_CHECKOUT_ATTEMPT":
-            st.checkout_attempted = True
+            # Snapshot the attempt here so a later price change cannot rewrite it.
+            st.checkout_blocked = not checkout_gate(st)
+            checkout["checkout"] = "CHECKOUT_BLOCKED" if st.checkout_blocked else "CHECKOUT_ALLOWED"
         else:
             intent: Intent = extract(ev, fixtures)
             if intent.cache == "MISS":
                 st.extraction_misses.append(eid)
                 decision = "EXTRACTION_MISS"
             for m in intent.mentions:
-                st.items.append(Item(m, eid))
+                if m.qty.is_finite() and m.qty > 0:
+                    st.items.append(Item(m, eid))
+                else:
+                    st.extraction_misses.append(eid)
+                    decision = "INVALID_QUANTITY"
             for q in intent.removals:
                 before = len(st.items)
                 st.items = [it for it in st.items if not resolve_same_product(q, it.mention)]
@@ -91,8 +100,9 @@ def reduce_thread(thread: dict[str, Any], fixtures: dict[str, Any],
             for upd in intent.updates:
                 targets = [it for it in st.items if (upd.query is None and it.mention.unit == upd.unit)
                            or (upd.query is not None and resolve_same_product(upd.query, it.mention))]
-                if len(targets) == 1:
+                if len(targets) == 1 and upd.qty.is_finite() and upd.qty > 0:
                     t = targets[0]
+                    t.quantity_updated = True
                     t.mention = Mention(t.mention.query, t.mention.sku, t.mention.ean, Decimal(upd.qty),
                                         upd.unit, t.mention.waste_bps)
                 else:
@@ -102,5 +112,5 @@ def reduce_thread(thread: dict[str, Any], fixtures: dict[str, Any],
             st.csv_export = st.csv_export or intent.csv_export
         if decision.startswith("APPLIED") or decision == "EXTRACTION_MISS":
             st.revision += 1
-        st.log.append({"event_id": eid, "type": etype, "decision": decision, "revision_after": st.revision})
+        st.log.append({"event_id": eid, "type": etype, "decision": decision, "revision_after": st.revision, **checkout})
     return st

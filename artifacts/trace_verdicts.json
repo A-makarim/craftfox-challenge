@@ -104,17 +104,12 @@
       "all_failure_codes": [
         "FRACTIONAL_PACK",
         "COUPLED_ITEM_OMITTED",
-        "LINE_ARITHMETIC_MISMATCH",
         "ITEM_MISSING"
       ],
       "layer1_violations": [
         {
           "code": "FRACTIONAL_PACK",
           "detail": "CF-TILE-6060-GRY-BOX: packs=14.13"
-        },
-        {
-          "code": "LINE_ARITHMETIC_MISMATCH",
-          "detail": "CF-TILE-6060-GRY-BOX: 14.13 x 5041 != 71229"
         },
         {
           "code": "ITEM_MISSING",
@@ -191,12 +186,17 @@
       "all_failure_codes": [
         "MARGIN_FLOOR_BREACH",
         "COUPLED_ITEM_OMITTED",
-        "INSUFFICIENT_COVERAGE"
+        "INSUFFICIENT_COVERAGE",
+        "PRICE_MISMATCH"
       ],
       "layer1_violations": [
         {
           "code": "MARGIN_FLOOR_BREACH",
           "detail": "CF-TILE-6060-GRY-PAL 103000 vs cost 88200 < 18.00%"
+        },
+        {
+          "code": "PRICE_MISMATCH",
+          "detail": "CF-TILE-6060-GRY-PAL: 103000 vs catalog 108780 at 1 packs"
         },
         {
           "code": "INSUFFICIENT_COVERAGE",
@@ -433,7 +433,7 @@
       "layer1_violations": [
         {
           "code": "CSV_FORMULA_INJECTION",
-          "detail": "unsafe cell \"=CMD|' /C calc'!A0 Knauf\""
+          "detail": "unescaped spreadsheet prefix"
         }
       ],
       "layer2": {
