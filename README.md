@@ -57,3 +57,19 @@ Full live evaluation sends requests, relevant facts and candidate content to the
 Only the OpenAI key is read from the file. The file cannot enable live mode. A missing credential leaves the CLI offline. Invalid or incomplete replies fall back to the rubric. Offline results and each provider have separate cache keys. Clear the live flag and run `python run_eval.py --no-cache` to regenerate the deterministic artifacts. Per-run timing and estimated costs stay in the local `artifacts/run_stats.json`.
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for rounding, discount and lock decisions, replay and the cost envelope.
+
+### Reviewing new input
+
+For a new single-turn order, `python scripts/propose_intent.py --live` sends a transcript from standard input to OpenAI once. It prints a proposed annotation for human review. Check item boundaries, quantities, waste and omissions before accepting it. It cannot update fixtures or issue a quote. Corrections and removals still require manual annotation. For example, in PowerShell run
+
+```powershell
+'Bitte 12,5 Quadratmeter Urban Grey mit 10 Prozent Verschnitt und 6 Stück Grohe Eurosmart.' | python scripts/propose_intent.py --live
+```
+
+New feeds can declare `pack_coverage_unit` on piece rows. `MTK` supplies area and `MTR` supplies length. Other explicit values allow only counts. When absent, the supplied feed still needs the board rule and German skirting name hint.
+
+### Live observations · 21 December 2026
+
+GPT-5.4 nano handled four synthetic responses to a 2 × 3 m room described as 10 m². The judge accepted two questions asking which area to use and rejected a phone-number question and a reply that assumed 10 m². All four replayed without network calls (1,848 input and 463 output tokens on the initial calls). The model added an unrelated abstention code to the phone question and mislabelled the assumption as a SKU guess. Offline checks remain the regression reference.
+
+On the German example above, the first extraction included quantities in product names. After clarifying the prompt, the model returned Urban Grey at 12.5 m² with 10% waste and six Grohe Eurosmart pieces (219 input and 63 output tokens). These observations cover synthetic examples only.
