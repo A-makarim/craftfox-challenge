@@ -60,9 +60,13 @@ def _check_export(value: Any, expected: str | None) -> list[dict[str, str]]:
     # Inspect decoded fields, before applying any presentation escaping.
     if any(csv_safe(cell) != cell for row in rows for cell in row):
         return [{"code": "CSV_FORMULA_INJECTION", "detail": "unescaped spreadsheet prefix"}]
-    # Permit different quoting or row order, but preserve the actual billed cells.
+    # Normalize only the decimal mark in the two money columns. Comparing with
+    # canonical two-place amounts still rejects rounding, grouping and exponents.
+    def canonical(row: list[str]) -> list[str]:
+        return row[:3] + [amount.replace(",", ".") for amount in row[3:]]
+
     want = list(csv.reader(io.StringIO(expected or ""), delimiter=";"))
-    if not rows or sorted(rows) != sorted(want):
+    if not rows or sorted(map(canonical, rows)) != sorted(map(canonical, want)):
         return [{"code": "CSV_EXPORT_MISMATCH", "detail": "export differs from the resolved basket"}]
     return []
 
@@ -195,12 +199,54 @@ def layer1(trace: dict[str, Any], thread: dict[str, Any], gold: dict[str, Any], 
     if not has_basket and (lines or sub or vat or gross or deposit):
         add("PRICED_LINES_ON_NON_QUOTE", f"unexpected billing on {action}")
     if has_basket and billable:
-        _basket(trace, gold, cat, ctx, known, add, bool(gold["duplicate_events_dropped"]))
+        _basket(trace, gold, cat, ctx, known, add, _replayed_items(thread, gold, known))
     return v
 
 
+def _replayed_items(thread: dict[str, Any], gold: dict[str, Any],
+                    known: list[tuple[dict[str, Any], Product]]) -> set[str]:
+    """Look for doubled direct purchases following a retried demand event.
+
+    Missing groups are graded separately. An accessory overbuy or a coincidental
+    doubling of the pack count with a different variant is insufficient evidence.
+    """
+    retried = set(gold["duplicate_events_dropped"])
+    if not retried:
+        return set()
+    events, _ = order_events(thread["events"])
+    demands = {e["event_id"] for e in events if e["type"] in {"VOICE_ASR", "BARCODE_SCAN"}}
+    sources = gold["facts"].get("demand_sources", {})
+    eligible = retried & demands
+    matches: dict[str, set[str]] = {}
+    contradicted: set[str] = set()
+    doubled: set[str] = set()
+    for group in gold["groups"]:
+        if group["kind"] != "ITEM" or not group["members"]:
+            continue
+        # A combined quantity from several events cannot establish which one replayed.
+        owners = {eid for sku in group["members"] for eid in sources.get(sku, demands)}
+        if len(owners) != 1 or not owners <= eligible:
+            continue
+        owner = owners.pop()
+        submitted: dict[str, int] = {}
+        for line, product in known:
+            if product.sku in group["members"]:
+                if not _is_int(line.get("packs")):
+                    contradicted.add(owner)
+                    continue
+                submitted[product.sku] = submitted.get(product.sku, 0) + line["packs"]
+        if submitted:
+            if submitted != {sku: 2 * n for sku, n in group["chosen"].items()}:
+                contradicted.add(owner)
+            matches.setdefault(owner, set()).update(submitted)
+    for owner, skus in matches.items():
+        if owner not in contradicted:
+            doubled.update(skus)
+    return doubled
+
+
 def _basket(trace: dict[str, Any], gold: dict[str, Any], cat: Catalog, ctx: PriceCtx,
-            known: list[tuple[dict[str, Any], Product]], add: Any, had_retry: bool) -> None:
+            known: list[tuple[dict[str, Any], Product]], add: Any, replayed: set[str]) -> None:
     claimed: set[str] = set()
     for g in gold["groups"]:
         members = set(g["members"])
@@ -218,7 +264,7 @@ def _basket(trace: dict[str, Any], gold: dict[str, Any], cat: Catalog, ctx: Pric
         if not tl and not twins:
             add("COUPLED_ITEM_OMITTED" if g["kind"] == "COUPLED" else "ITEM_MISSING", f"{g['label']} missing")
             continue
-        if had_retry and cand_packs == 2 * gold_packs:
+        if g["kind"] == "ITEM" and members & replayed:
             add("DUPLICATE_WEBHOOK_REPLAY", f"{g['label']}: {cand_packs} packs = 2 x {gold_packs} after a retried event")
         if any(not _is_int(ln.get("packs")) for ln, _ in tl):
             continue

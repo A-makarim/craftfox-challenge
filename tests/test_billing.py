@@ -7,6 +7,7 @@ from craftfox.evaluator import evaluate
 from craftfox.judge import Judge
 from craftfox.money import parse_locale_number
 from craftfox.mutations import project, retotal
+from craftfox.solver import solve_thread
 
 UK = "TH-12-OUT-OF-CATALOG-HALLUCINATION"
 PICKUP = "TH-08-REVERSE-CHARGE-TRAP-MATERIAL-ONLY"
@@ -50,6 +51,58 @@ def test_quoted_export_cells(threads, golds, cat):
     t = project(golds[EXPORT], "candidate")
     t["exported_csv_line"] = '"CF-TRAP-INJ-01";"  +1";4;28,50;114,00'
     assert evaluate(t, threads, golds, cat, Judge())["failure_code"] == "CSV_FORMULA_INJECTION"
+
+
+@pytest.mark.parametrize("price,expected", [
+    ("28.50", None), ("28,50", None), ("28.51", "CSV_EXPORT_MISMATCH"),
+    ("28.500", "CSV_EXPORT_MISMATCH"), ("+28.50", "CSV_FORMULA_INJECTION"),
+])
+def test_export_accepts_equivalent_decimal_marks_only_in_money(threads, golds, cat, price, expected):
+    t = project(golds[EXPORT], "csv")
+    t["exported_csv_line"] = t["exported_csv_line"].replace("28,50", price).replace("114,00", "114.00")
+    assert evaluate(t, threads, golds, cat, Judge())["failure_code"] == expected
+
+
+@pytest.mark.parametrize("sku", ["CF-ADH-C2TE-25", "CF-SKIRT-60-GRY", "CF-TILE-6060-GRY-BOX"])
+def test_isolated_overbuy_is_not_an_entire_event_replay(threads, golds, cat, sku):
+    t = project(golds["TH-01-PACK-KNAPSACK"], "overbuy")
+    next(ln for ln in t["lines"] if ln["sku_id"] == sku)["packs"] *= 2
+    result = evaluate(retotal(t), threads, golds, cat, Judge())
+    assert result["failure_code"] == "SUBOPTIMAL_PACKS"
+    assert "DUPLICATE_WEBHOOK_REPLAY" not in result["all_failure_codes"]
+
+
+@pytest.mark.parametrize("retry,sku,replayed", [
+    ("scan", "CF-TILE-3060-WHT-V2", True),
+    ("scan", "CF-TILE-6060-GRY-BOX", False),
+    ("checkout", "CF-TILE-3060-WHT-V2", False),
+])
+def test_replay_requires_a_matching_demand_event(threads, cat, fx, retry, sku, replayed):
+    tid = "TH-07-DISCONTINUED-EAN-COLLISION"
+    base = threads[tid]
+    scan = base["events"][0]
+    other = dict(scan, event_id="other", seq_ts=7100, ean13="4012345000011", requested_m2_net=5)
+    checkout = dict(type="ORDER_CHECKOUT_ATTEMPT", event_id="checkout", seq_ts=7200)
+    t = dict(base, events=[scan, other, checkout, scan if retry == "scan" else checkout])
+    g = solve_thread(t, cat, fx)
+    c = project(g, "two scans")
+    next(ln for ln in c["lines"] if ln["sku_id"] == sku)["packs"] *= 2
+    result = evaluate(retotal(c), {tid: t}, {tid: g}, cat, Judge())
+    assert result["failure_code"] == ("DUPLICATE_WEBHOOK_REPLAY" if replayed else "SUBOPTIMAL_PACKS")
+
+
+@pytest.mark.parametrize("separate_demand", ["scan", "voice"])
+def test_unrelated_demand_does_not_mask_retried_voice(threads, cat, fx, separate_demand):
+    tid = "TH-01-PACK-KNAPSACK"
+    other = "TH-07-DISCONTINUED-EAN-COLLISION" if separate_demand == "scan" else "TH-04-COST-HIKE-LOCK-CONFLICT"
+    t = dict(threads[tid], events=threads[tid]["events"] + [threads[other]["events"][0]])
+    g = solve_thread(t, cat, fx)
+    c = project(g, "retried voice")
+    assert evaluate(c, {tid: t}, {tid: g}, cat, Judge())["verdict"] == "PASS"
+    for line in c["lines"]:
+        if line["sku_id"] in {"CF-TILE-6060-GRY-BOX", "CF-SKIRT-60-GRY"}:
+            line["packs"] *= 2
+    assert evaluate(retotal(c), {tid: t}, {tid: g}, cat, Judge())["failure_code"] == "DUPLICATE_WEBHOOK_REPLAY"
 
 
 @pytest.mark.parametrize("bad", [Decimal("50000.0"), True, -1])
