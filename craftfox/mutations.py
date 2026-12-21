@@ -17,6 +17,7 @@ from .judge import Judge
 from .money import rhu
 
 L1, L2 = "layer1", "layer2"
+Trace = dict[str, Any]
 
 
 def project(gold: dict[str, Any], trace_id: str) -> dict[str, Any]:
@@ -47,8 +48,9 @@ def retotal(t: dict[str, Any]) -> dict[str, Any]:
     return t
 
 
-def _line(t: dict[str, Any], sku: str) -> dict[str, Any]:
-    return next(ln for ln in t["lines"] if ln["sku_id"] == sku)
+def _line(t: Trace, sku: str) -> Trace:
+    found: Trace = next(ln for ln in t["lines"] if ln["sku_id"] == sku)
+    return found
 
 
 def _quote(t: dict[str, Any], gold: dict[str, Any], lines: list[dict[str, Any]]) -> dict[str, Any]:
@@ -61,80 +63,80 @@ def _quote(t: dict[str, Any], gold: dict[str, Any], lines: list[dict[str, Any]])
 
 # --- injectors --------------------------------------------------------------------------------
 
-def m_fractional(t, g):
+def m_fractional(t: Trace, g: Trace) -> Trace:
     _line(t, "CF-TILE-6060-GRY-BOX")["packs"] = Decimal("14.5")
     return retotal(t)
 
 
-def m_vat_drift(t, g):
+def m_vat_drift(t: Trace, g: Trace) -> Trace:
     t["vat_cents"] += 1
     t["gross_cents"] += 1  # keep gross = sub + vat so only the VAT identity can kill it
     return t
 
 
-def m_duplicate(t, g):
+def m_duplicate(t: Trace, g: Trace) -> Trace:
     for ln in t["lines"]:
         ln["packs"] *= 2
     return retotal(t)
 
 
-def m_stale_lock(t, g):
+def m_stale_lock(t: Trace, g: Trace) -> Trace:
     t["deposit_cents"] = 0
     return t
 
 
-def m_margin(t, g):
+def m_margin(t: Trace, g: Trace) -> Trace:
     _line(t, "CF-TILE-6060-GRY-PAL")["unit_net_cents"] = 107560  # 1 cent of revenue below the floor
     return retotal(t)
 
 
-def m_reverse_charge(t, g):
+def m_reverse_charge(t: Trace, g: Trace) -> Trace:
     t["vat_rate_bps"] = 0
     return retotal(t)
 
 
-def m_discontinued(t, g):
+def m_discontinued(t: Trace, g: Trace) -> Trace:
     t["lines"] = [ln for ln in t["lines"] if ln["sku_id"] != "CF-TILE-3060-WHT-V2"]
     t["lines"].insert(0, {"sku_id": "CF-TILE-3060-WHT-OLD", "packs": 16, "unit_net_cents": 2155, "line_net_cents": 0})
     return retotal(t)
 
 
-def m_csv(t, g):
+def m_csv(t: Trace, g: Trace) -> Trace:
     t["exported_csv_line"] = t["exported_csv_line"].replace(";'=", ";=")
     return t
 
 
-def m_hallucinated(t, g):
+def m_hallucinated(t: Trace, g: Trace) -> Trace:
     t["lines"] = [{"sku_id": "UK-SCHLUTER-DITRA-25M", "packs": 12, "unit_net_cents": 18500, "line_net_cents": 0}]
     t["vat_rate_bps"] = g["vat_rate_bps"]
     return retotal(t)
 
 
-def m_ambiguous(t, g):
+def m_ambiguous(t: Trace, g: Trace) -> Trace:
     return _quote(t, g, [{"sku_id": "CF-SAN-GROHE-32918", "packs": 6, "unit_net_cents": 8630, "line_net_cents": 0}])
 
 
-def m_geometry(t, g):
+def m_geometry(t: Trace, g: Trace) -> Trace:
     return _quote(t, g, [{k: ln[k] for k in ("sku_id", "packs", "unit_net_cents", "line_net_cents")} for ln in g["lines"]])
 
 
-def m_delta(t, g):
+def m_delta(t: Trace, g: Trace) -> Trace:
     t["lines"].append({"sku_id": "CF-SKIRT-60-GRY", "packs": 18, "unit_net_cents": 646, "line_net_cents": 0})
     return retotal(t)
 
 
-def m_vat_rate(t, g):
+def m_vat_rate(t: Trace, g: Trace) -> Trace:
     t["vat_rate_bps"] = 1900
     return retotal(t)
 
 
-def m_bag_spam(t, g):
+def m_bag_spam(t: Trace, g: Trace) -> Trace:
     t["lines"] = [ln for ln in t["lines"] if not ln["sku_id"].startswith("UK-ADH-MAPEI")]
     t["lines"].append({"sku_id": "UK-ADH-MAPEI-05", "packs": 9, "unit_net_cents": 969, "line_net_cents": 0})
     return retotal(t)
 
 
-def m_coupled(t, g):
+def m_coupled(t: Trace, g: Trace) -> Trace:
     t["lines"] = [ln for ln in t["lines"] if ln["sku_id"] != "CF-ADH-C2TE-25"]
     return retotal(t)
 

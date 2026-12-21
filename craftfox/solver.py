@@ -212,7 +212,10 @@ def solve_thread(thread: dict[str, Any], catalog: Catalog, fixtures: dict[str, A
                   if "locked_deposit_cents" in f and any(c.product.sku == sku for c in lines))
 
     # --- outcome -------------------------------------------------------------------
-    action, conflict, facts, message = "QUOTE_READY", None, {}, None
+    action: str = "QUOTE_READY"
+    conflict: str | None = None
+    facts: dict[str, Any] = {}
+    message: str | None = None
     geo = st.geometry
     if geo:
         a, b = (Decimal(str(x)) for x in geo["dims_m"])
@@ -221,9 +224,9 @@ def solve_thread(thread: dict[str, Any], catalog: Catalog, fixtures: dict[str, A
             facts["geometry"] = {"dims_m": [str(a), str(b)], "computed_m2": str(a * b), "stated_m2": str(stated)}
     lock_conflicts = []
     for sku, lp in ctx.locked_prices_m2.items():
-        p = catalog.get(sku)
-        if p and not margin_ok(p.pack_cents(lp), unit_cost(p, ctx)):
-            cost_m2 = ctx.cost_overrides_m2.get(sku, p.cost_raw_cents)
+        locked = catalog.get(sku)
+        if locked and not margin_ok(locked.pack_cents(lp), unit_cost(locked, ctx)):
+            cost_m2 = ctx.cost_overrides_m2.get(sku, locked.cost_raw_cents)
             lock_conflicts.append({"sku_id": sku, "locked_m2": lp, "cost_m2": cost_m2,
                                    "min_m2": min_floor_price(cost_m2)})
     if st.extraction_misses:

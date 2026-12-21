@@ -60,7 +60,8 @@ def layer1(trace: dict[str, Any], thread: dict[str, Any], gold: dict[str, Any], 
     for ln in lines:
         packs = ln.get("packs")
         if not _is_int(packs):
-            if _num(packs) is not None and _num(packs) % 1:
+            pn = _num(packs)
+            if pn is not None and pn % 1:
                 add("FRACTIONAL_PACK", f"{ln.get('sku_id')}: packs={packs}")
             else:
                 add("INVALID_PACK_COUNT", f"{ln.get('sku_id')}: packs={packs!r}")
@@ -70,7 +71,7 @@ def layer1(trace: dict[str, Any], thread: dict[str, Any], gold: dict[str, Any], 
             if not _is_int(ln.get(k)):
                 add("NON_INTEGER_MONEY", f"{ln.get('sku_id')}.{k}={ln.get(k)!r}")
         p_, u_, l_ = _num(packs), _num(ln.get("unit_net_cents")), _num(ln.get("line_net_cents"))
-        if None not in (p_, u_, l_):
+        if p_ is not None and u_ is not None and l_ is not None:
             if p_ * u_ != l_:
                 add("LINE_ARITHMETIC_MISMATCH", f"{ln['sku_id']}: {packs} x {ln['unit_net_cents']} != {ln['line_net_cents']}")
         valid_lines.append(ln)
@@ -78,7 +79,7 @@ def layer1(trace: dict[str, Any], thread: dict[str, Any], gold: dict[str, Any], 
     # -- catalog boundary --------------------------------------------------------------------
     known: list[tuple[dict[str, Any], Product]] = []
     for ln in valid_lines:
-        sku = ln.get("sku_id")
+        sku = str(ln.get("sku_id"))
         p = cat.get(sku)
         if p is None:
             add("QUARANTINED_SKU" if sku in cat.quarantined else "HALLUCINATED_SKU", f"{sku} not an eligible catalog SKU")
@@ -92,7 +93,8 @@ def layer1(trace: dict[str, Any], thread: dict[str, Any], gold: dict[str, Any], 
     # -- money identities (each separately) + tax entitlement ----------------------------------
     if "subtotal_net_cents" in trace:
         sub, vat, gross, rate = (trace.get(k) for k in ("subtotal_net_cents", "vat_cents", "gross_cents", "vat_rate_bps"))
-        if not all(_is_int(x) for x in (sub, vat, gross, rate)):
+        if not (isinstance(sub, int) and isinstance(vat, int) and isinstance(gross, int) and isinstance(rate, int)) \
+                or not all(_is_int(x) for x in (sub, vat, gross, rate)):
             add("NON_INTEGER_MONEY", "totals")
         else:
             if sum((_num(ln.get("line_net_cents")) or Decimal(0)) for ln in lines) != sub:
@@ -153,10 +155,13 @@ def _basket(trace: dict[str, Any], gold: dict[str, Any], cat: Catalog, ctx: Pric
     for g in gold["groups"]:
         members = set(g["members"])
         # same-EAN variants (e.g. a discontinued twin) count towards coverage but were flagged above
-        eans = {cat.get(s).ean for s in members if cat.get(s)}
+        eans = {q.ean for q in (cat.get(s) for s in members) if q is not None}
         tl = [(ln, p) for ln, p in known if p.sku in members]
-        twins = [ln for ln in trace.get("lines", []) if ln.get("sku_id") not in members
-                 and cat.get(ln.get("sku_id")) is not None and cat.get(ln.get("sku_id")).ean in eans]
+        twins = []
+        for ln in trace.get("lines", []):
+            q = cat.get(str(ln.get("sku_id")))
+            if ln.get("sku_id") not in members and q is not None and q.ean in eans:
+                twins.append(ln)
         claimed |= {ln["sku_id"] for ln, _ in tl} | {ln["sku_id"] for ln in twins}
         gold_packs = sum(g["chosen"].values())
         cand_packs = sum(int(Decimal(str(ln["packs"]))) for ln, _ in tl if _is_int(ln.get("packs")))

@@ -140,7 +140,8 @@ def anthropic_transport(payload: dict[str, Any]) -> dict[str, Any]:  # pragma: n
         headers={"x-api-key": os.environ["ANTHROPIC_API_KEY"], "anthropic-version": "2023-06-01",
                  "content-type": "application/json"})
     with urllib.request.urlopen(req, timeout=20) as r:
-        return json.loads(r.read())
+        body: dict[str, Any] = json.loads(r.read())
+        return body
 
 
 @dataclass
@@ -177,6 +178,7 @@ class Judge:
         k = self.key(case)
         t0 = time.perf_counter()
         tin = tout = 0
+        result: dict[str, Any] | None
         if k in self.cache:
             result, path = validate(self.cache[k]["result"]), "replay"
         else:
@@ -190,6 +192,7 @@ class Judge:
             if result is None:
                 result = validate(fallback_judge(case))
             self.cache[k] = {"path": path, "result": result}
+        assert result is not None
         cost = (tin * PRICE_PER_MTOK["in"] + tout * PRICE_PER_MTOK["out"]) / 1e6
         self.stats[path] += 1
         self.stats["tokens_in"] += tin
