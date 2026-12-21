@@ -26,7 +26,7 @@ PRECEDENCE = [
     "INSUFFICIENT_COVERAGE", "ITEM_MISSING", "QUANTITY_MISMATCH", "DUPLICATE_SKU_LINES", "EXTRA_LINE",
     "PRICE_MISMATCH",
     "INVALID_DEPOSIT", "PRICED_LINES_ON_NON_QUOTE", "CONFLICT_CODE_MISMATCH", "ACTION_MISMATCH",
-    "CLARIFICATION_OFF_TOPIC", "ABSTENTION_INCOMPLETE",
+    "CLARIFICATION_OFF_TOPIC", "ABSTENTION_INCOMPLETE", "ACTION_MESSAGE_CONTRADICTION",
 ]
 QUOTE_ACTIONS = {"QUOTE_READY", "CSV_EXPORT_READY"}
 
@@ -269,6 +269,12 @@ def judge_case(trace: dict[str, Any], gold: dict[str, Any], thread: dict[str, An
     facts = {k: gold["facts"][k] for k in ("geometry", "ambiguous", "unresolved", "quantity_updates") if k in gold["facts"]}
     if gold.get("removed_skus"):
         facts["removed_skus"] = gold["removed_skus"]
+    if facts.get("unresolved") and gold["lines"]:
+        facts["resolved_prices"] = {
+            "units": sorted({line["unit_net_cents"] for line in gold["lines"]}),
+            "totals": sorted({line["line_net_cents"] for line in gold["lines"]}
+                             | {gold["subtotal_net_cents"], gold["gross_cents"]}),
+        }
     events, _ = order_events(thread["events"])
     requests = [e["transcript"] for e in events if e.get("transcript")]
     # Structured scans also carry user intent. Different areas can round to the same basket.

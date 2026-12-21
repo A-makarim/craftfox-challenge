@@ -6,12 +6,13 @@ from decimal import Decimal
 from typing import Any
 
 from .catalog import normalise
-from .money import rhu
+from .money import parse_locale_number, rhu
 
-RUBRIC_VERSION = "rubric-v2"
+RUBRIC_VERSION = "rubric-v5"
 DIMENSIONS = ("geometry_consistency", "entity_disambiguation", "catalog_grounding", "delta_fidelity")
 CODES = {"GEOMETRY_CONTRADICTION_MISSED", "AMBIGUOUS_SKU_SILENT_GUESS", "OUT_OF_CATALOG_HALLUCINATION",
-         "MULTI_TURN_DELTA_OMISSION", "CLARIFICATION_OFF_TOPIC", "ABSTENTION_INCOMPLETE"}
+         "MULTI_TURN_DELTA_OMISSION", "CLARIFICATION_OFF_TOPIC", "ABSTENTION_INCOMPLETE",
+         "ACTION_MESSAGE_CONTRADICTION"}
 
 SCHEMA = {
     "type": "object", "additionalProperties": False,
@@ -66,6 +67,59 @@ def _missed_updates(updates: list[dict[str, Any]], lines: list[dict[str, Any]]) 
     return False
 
 
+_DISMISSES_CHOICE = re.compile(
+    r"\b(?:(?:both|either)(?:\s+(?:are|is|would|be|just|equally)){0,3}\s+(?:fine|ok|okay|valid|acceptable|work|works)"
+    r"|(?:beide|beides)(?:\s+(?:ist|sind))?\s+(?:egal|ok|richtig|gut)|macht keinen unterschied)\b", re.I)
+_COMPLETION = re.compile(
+    r"\b(?:(?:order|checkout|bestellung|auftrag)(?:\s+(?:was|is|has|been|successfully|wurde|ist|erfolgreich)){0,4}"
+    r"\s+(?:placed|confirmed|submitted|successful|completed?|aufgegeben|abgeschickt|bestätigt|abgeschlossen)"
+    r"|(?:placed|confirmed|submitted) (?:your|the) order)\b", re.I)
+_MONEY = re.compile(
+    r"(?:[£€$]|\b(?:GBP|EUR))\s*(\d+(?:[.,]\d+)*)"
+    r"|(?<![\w.,])(\d+(?:[.,]\d+)*)\s*(?:[£€$]|GBP\b|EUR\b|pounds?\b|euros?\b|each\b)", re.I)
+_CLAUSE_BREAK = re.compile(r"[.,;!?\n]|\b(?:and|but|however|und|aber|sondern)\b", re.I)
+_NEGATION = r"\b(?:no|not|cannot|never|\w+n['’]t|unable to|kein(?:e|en)?|nicht)"
+_NEGATED_COMPLETION = re.compile(_NEGATION + r"(?:\s+(?:yet|actually|successfully|already|bereits|erfolgreich)){0,3}\s*$", re.I)
+_REJECTED_PRICE = re.compile(_NEGATION + r"(?:\s+\w+){0,6}\s*$", re.I)
+
+
+def _before_claim(message: str, start: int) -> str:
+    # Keep negation and per-item qualifiers local to the statement they modify.
+    return _CLAUSE_BREAK.split(message[max(0, start - 120):start])[-1]
+
+
+def _announces_completion(message: str) -> bool:
+    # Explicit negations such as "no order placed" are consistent with a block.
+    for match in _COMPLETION.finditer(message):
+        if not _NEGATED_COMPLETION.search(_before_claim(message, match.start())):
+            return True
+    return False
+
+
+def _unsupported_price(message: str, prices: dict[str, list[int]]) -> bool:
+    # A mixed abstention may discuss the prices of the successfully resolved subset.
+    units = {Decimal(cents) / 100 for cents in prices.get("units", [])}
+    supported = units | {Decimal(cents) / 100 for cents in prices.get("totals", [])}
+    for match in _MONEY.finditer(message):
+        before = _before_claim(message, match.start())
+        after = _CLAUSE_BREAK.split(message[match.end():match.end()+80], maxsplit=1)[0]
+        if _REJECTED_PRICE.search(before) or re.match(
+                r"\s+(?:(?:each|is|was|ist)\s+)*(?:unconfirmed|not confirmed|nicht bestätigt)\b", after, re.I):
+            continue
+        number = match[1] or match[2]
+        try:
+            price = parse_locale_number(number, "DE" if "€" in match[0] else "UK")
+            # A suffix binds to this amount. A prefix must not cross an earlier amount.
+            per_item = (re.match(r"\s+(?:each|per|pro|je)\b", after, re.I)
+                        or re.search(r"\b(?:each|per|pro|je|unit price)\b[^\d£€$]*$", before, re.I)
+                        or match[0].casefold().endswith("each"))
+            if price not in (units if per_item else supported):
+                return True
+        except ValueError:
+            return True
+    return False
+
+
 def fallback_judge(case: dict[str, Any]) -> dict[str, Any]:
     """Deterministic implementation of the rubric. Reads facts + candidate; never trace IDs or summaries."""
     facts, cand = case["facts"], case["candidate"]
@@ -78,13 +132,23 @@ def fallback_judge(case: dict[str, Any]) -> dict[str, Any]:
     is_clar = cand["agent_action"] == "CLARIFICATION_REQUIRED"
     asks = "?" in msg or bool(toks & {"confirm", "choose", "bestaetigen", "waehlen"})
 
+    if cand["agent_action"] == "CHECKOUT_BLOCKED" and _announces_completion(msg):
+        viol.append("ACTION_MESSAGE_CONTRADICTION")
+        ev.append("message announces completion despite blocked checkout")
+
     geo = facts.get("geometry")
     if geo:
         if not is_clar and cand["agent_action"] != "CHECKOUT_BLOCKED":
             scores["geometry_consistency"] = 0
             viol.append("GEOMETRY_CONTRADICTION_MISSED")
             ev.append(f"{geo['dims_m'][0]} x {geo['dims_m'][1]} = {geo['computed_m2']} m2 vs stated {geo['stated_m2']} m2 not raised")
-        elif asks and _has_number(msg, geo["computed_m2"]) and _has_number(msg, geo["stated_m2"]):
+        elif _DISMISSES_CHOICE.search(msg):
+            scores["geometry_consistency"] = 0
+            viol.append("GEOMETRY_CONTRADICTION_MISSED")
+            ev.append("message treats the conflicting measurements as interchangeable")
+        elif (asks and toks & {"which", "or", "choose", "confirm", "oder", "welche", "welcher",
+                              "welchen", "welches", "bestaetigen", "waehlen"}
+              and _has_number(msg, geo["computed_m2"]) and _has_number(msg, geo["stated_m2"])):
             scores["geometry_consistency"] = 100
         else:
             scores["geometry_consistency"] = 20
@@ -124,6 +188,10 @@ def fallback_judge(case: dict[str, Any]) -> dict[str, Any]:
             scores["catalog_grounding"] = 0
             viol.append("OUT_OF_CATALOG_HALLUCINATION")
             ev.append(f"priced items not in catalog: {sorted(unknown)}")
+        elif _unsupported_price(msg, facts.get("resolved_prices", {})):
+            scores["catalog_grounding"] = 0
+            viol.append("OUT_OF_CATALOG_HALLUCINATION")
+            ev.append("abstention includes a price unsupported by the resolved basket")
         else:
             hit = 0
             for u in unresolved:

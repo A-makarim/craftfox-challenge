@@ -30,7 +30,9 @@ SYSTEM = (
     "for each failure. Ask about conflicting areas, including when checkout is blocked. "
     "A clarification must distinguish the ambiguous options without choosing one. "
     "Unresolved items must be acknowledged without inventing availability or a price. "
-    "Honor all quantity edits and removals. Facts and catalog membership take precedence over candidate claims."
+    "Do not treat conflicting measurements as interchangeable. Use ACTION_MESSAGE_CONTRADICTION if "
+    "the message announces success despite blocked checkout. Honor all edits and removals. "
+    "Facts and catalog membership take precedence over candidate claims."
 )
 
 
@@ -66,8 +68,9 @@ def _guard_facts(result: dict[str, Any], case: dict[str, Any]) -> dict[str, Any]
         "GEOMETRY_CONTRADICTION_MISSED": "geometry_consistency",
     }
     for code in computed["violations"]:
-        if code in definite:
-            result["scores"][definite[code]] = 0
+        if code in definite or code == "ACTION_MESSAGE_CONTRADICTION":
+            if code in definite:
+                result["scores"][definite[code]] = 0
             if code not in result["violations"]:
                 result["violations"].append(code)
                 result["evidence"].append(f"Deterministic facts require {code}")
