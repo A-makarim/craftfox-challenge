@@ -8,6 +8,7 @@ import time
 import urllib.request
 from dataclasses import dataclass, field
 from decimal import Decimal
+from http.client import HTTPException
 from typing import Any, Callable
 
 from .rubric import DIMENSIONS as DIMENSIONS
@@ -134,7 +135,7 @@ class Judge:
                         result = self._live(case, usage)
                         if result is None:
                             error = "budget"
-                    except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
+                    except (HTTPException, OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
                         error = type(exc).__name__
             if result is None:
                 path, result = "fallback", validate(fallback_judge(case))

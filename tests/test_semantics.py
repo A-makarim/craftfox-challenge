@@ -1,4 +1,5 @@
 """Semantic controls, provider failure paths and isolated replay."""
+from http.client import IncompleteRead
 import json
 
 import pytest
@@ -122,3 +123,16 @@ def test_corrupt_cache_can_be_rebuilt(tmp_path, monkeypatch):
     assert json.loads(cache.read_text(encoding="utf-8"))
     calls = json.loads((tmp_path / "run_stats.json").read_text(encoding="utf-8"))
     assert len(calls["mutation_calls"]) == 30 and len(calls["trace_calls"]) == 18
+
+
+def test_truncated_http_response_uses_fallback(threads, golds, cat):
+    def truncated(_):
+        raise IncompleteRead(b'{"content": [', 10)
+
+    j = Judge(live=True, transport=truncated)
+    t = project(golds[GEOMETRY], "partial response")
+    result = evaluate(t, threads, golds, cat, j)
+    assert result["verdict"] == "PASS"
+    assert result["telemetry"]["error"] == "IncompleteRead"
+    assert result["telemetry"]["served"] == "fallback"
+    assert not j.cache
