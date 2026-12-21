@@ -257,11 +257,14 @@ def solve_thread(thread: dict[str, Any], catalog: Catalog, fixtures: dict[str, A
     facts: dict[str, Any] = {}
     message: str | None = None
     geo = st.geometry
+    geometry_question = ""
     if geo:
         a, b = (Decimal(str(x)) for x in geo["dims_m"])
         stated = Decimal(str(geo["stated_m2"]))
         if abs(a * b - stated) > stated * GEOMETRY_TOLERANCE:
             facts["geometry"] = {"dims_m": [str(a), str(b)], "computed_m2": str(a * b), "stated_m2": str(stated)}
+            geometry_question = (f"Kurze Rückfrage: {_de_num(a)} m × {_de_num(b)} m ergeben {_de_num(a * b)} m², "
+                                 f"genannt wurden aber ca. {_de_num(stated)} m². Mit welcher Fläche sollen wir rechnen?")
     if basket.conflicts:
         # An unsafe lock needs user intervention even before a checkout attempt.
         action = "CHECKOUT_BLOCKED" if st.checkout_blocked else "CLARIFICATION_REQUIRED"
@@ -270,10 +273,8 @@ def solve_thread(thread: dict[str, Any], catalog: Catalog, fixtures: dict[str, A
     elif st.extraction_misses:
         action, facts["extraction_misses"] = "CLARIFICATION_REQUIRED", st.extraction_misses
         message = "Ich habe die letzte Nachricht nicht sicher verstanden — kannst du Menge und Produkt bestätigen?"
-    elif "geometry" in facts:
+    elif geometry_question:
         action = "CLARIFICATION_REQUIRED"
-        message = (f"Kurze Rückfrage: {_de_num(a)} m × {_de_num(b)} m ergeben {_de_num(a * b)} m², "
-                   f"genannt wurden aber ca. {_de_num(stated)} m². Mit welcher Fläche sollen wir rechnen?")
     elif ambiguous:
         action, facts["ambiguous"] = "CLARIFICATION_REQUIRED", ambiguous
         opts = "; ".join(f"{c['name']} ({c['sku_id']})" for amb in ambiguous for c in amb["candidates"] if "name" in c)
@@ -284,6 +285,9 @@ def solve_thread(thread: dict[str, Any], catalog: Catalog, fixtures: dict[str, A
                    + ". Flag them as non-binding special-order inquiries without a price?")
     elif st.csv_export:
         action = "CSV_EXPORT_READY"
+
+    if geometry_question:
+        message = f"{message} {geometry_question}" if message else geometry_question
 
     # Publish only chargeable outcomes. The unresolved geometry draft is private.
     billable = action in {"QUOTE_READY", "CSV_EXPORT_READY", "PARTIAL_ABSTENTION"}

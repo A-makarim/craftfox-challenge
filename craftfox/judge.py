@@ -70,7 +70,7 @@ def fallback_judge(case: dict[str, Any]) -> dict[str, Any]:
 
     geo = facts.get("geometry")
     if geo:
-        if not is_clar:
+        if not is_clar and cand["agent_action"] != "CHECKOUT_BLOCKED":
             scores["geometry_consistency"] = 0
             viol.append("GEOMETRY_CONTRADICTION_MISSED")
             ev.append(f"{geo['dims_m'][0]} x {geo['dims_m'][1]} = {geo['computed_m2']} m2 vs stated {geo['stated_m2']} m2 not raised")

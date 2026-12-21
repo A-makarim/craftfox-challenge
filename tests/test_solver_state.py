@@ -125,3 +125,21 @@ def test_synthetic_order_combines_coupled_demand(threads, cat, fx):
     needs = [group for group in g["groups"] if group["kind"] == "COUPLED"]
     assert len(needs) == 1 and Decimal(needs[0]["need"]) == Decimal("23.1")
     assert needs[0]["chosen"] == {"CF-ADH-C2TE-25": 1}
+
+
+@pytest.mark.parametrize("attempt", [False, True])
+def test_geometry_and_unsafe_lock_require_both_explanations(threads, cat, fx, attempt):
+    tid = "TH-05-CONTRADICTION-GEOMETRY"
+    t = deepcopy(threads[tid])
+    t["events"].append(dict(type="CRAFTSMAN_UI_LOCK_EDIT", event_id="lock", seq_ts=5010, base_revision=1,
+                            locks=dict(sku_id="CF-TILE-3060-WHT-V2", locked_unit_price_cents=1000)))
+    if attempt:
+        t["events"].append(dict(type="ORDER_CHECKOUT_ATTEMPT", event_id="try", seq_ts=5020, base_revision=2))
+    g = solve_thread(t, cat, fx)
+    c = project(g, "combined")
+    assert g["action"] == ("CHECKOUT_BLOCKED" if attempt else "CLARIFICATION_REQUIRED")
+    assert g["conflict_code"] == "LOCKED_PRICE_MARGIN_CONFLICT" and not g["lines"]
+    r = evaluate(c, {tid: t}, {tid: g}, cat, Judge())
+    assert r["verdict"] == "PASS", r["all_failure_codes"]
+    c["agent_message"] = "Price below margin floor."
+    assert evaluate(c, {tid: t}, {tid: g}, cat, Judge())["verdict"] == "FAIL"
