@@ -29,7 +29,8 @@ def _load(name: str) -> Any:
 
 
 def _dump(path: Path, obj: Any) -> None:
-    path.write_text(json.dumps(obj, indent=2, ensure_ascii=False, default=str) + "\n", encoding="utf-8")
+    # newline="\n": byte-identical artifacts on every OS (Windows would otherwise write CRLF)
+    path.write_text(json.dumps(obj, indent=2, ensure_ascii=False, default=str) + "\n", encoding="utf-8", newline="\n")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -61,7 +62,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  {v['trace_id']}  {v['verdict']:4}  {v['failure_code'] or ''}")
 
     ok, rows = run_self_test(threads, golds, cat, judge)
-    (ART / "mutation_report.md").write_text(report_md(ok, rows), encoding="utf-8")
+    (ART / "mutation_report.md").write_text(report_md(ok, rows), encoding="utf-8", newline="\n")
     killed = sum(r["result"] == "KILLED" for r in rows)
     print(f"mutation self-test: {killed}/{len(rows)} killed -> {'PASS' if ok else 'FAIL'}")
     for r in rows:
