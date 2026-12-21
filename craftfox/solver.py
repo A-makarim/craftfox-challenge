@@ -168,6 +168,7 @@ class Basket:
     unresolved: list[str]
     ambiguous: list[dict[str, Any]]
     conflicts: list[dict[str, Any]]
+    unit_mismatches: list[dict[str, str]]
 
     @property
     def lines(self) -> list[Chosen]:
@@ -181,6 +182,7 @@ def _basket(st: ThreadState, catalog: Catalog, market: str, discount: int) -> Ba
     groups: list[Group] = []
     unresolved: list[str] = []
     ambiguous: list[dict[str, Any]] = []
+    unit_mismatches: list[dict[str, str]] = []
     class_need: dict[str, Decimal] = {}
     # Combine compatible demands before applying tiers or rounding packs. Each
     # source contributes its own waste. Explicit counts stay in their own unit.
@@ -196,6 +198,12 @@ def _basket(st: ThreadState, catalog: Catalog, market: str, discount: int) -> Ba
                                      (len(members) > 1 or m.qty != m.qty.to_integral_value())):
             ambiguous.append({"mention": label, "candidates": [
                 {"sku_id": p.sku, "name": p.name, "list_cents": p.pack_list_cents} for p in members]})
+            continue
+        # Validate all pack variants before applying waste or deriving accessories.
+        incompatible = [p for p in members if m.unit != "pcs" and m.unit != p.coverage_unit]
+        if incompatible:
+            unit_mismatches.extend({"sku_id": p.sku, "requested": m.unit,
+                                    "expected": p.coverage_unit or "pcs"} for p in incompatible)
             continue
         key = m.unit, tuple(p.sku for p in members)
         qty = m.qty if m.unit == "pcs" else m.qty * (10000 + m.waste_bps) / 10000
@@ -231,7 +239,7 @@ def _basket(st: ThreadState, catalog: Catalog, market: str, discount: int) -> Ba
                 cost_m2 = ctx.cost_overrides_m2.get(sku, c.product.cost_raw_cents)
                 conflicts.append({"sku_id": sku, "locked_m2": ctx.locked_prices_m2[sku],
                                   "cost_m2": cost_m2, "min_m2": min_floor_price(cost_m2)})
-    return Basket(groups, unresolved, ambiguous, conflicts)
+    return Basket(groups, unresolved, ambiguous, conflicts, unit_mismatches)
 
 
 def solve_thread(thread: dict[str, Any], catalog: Catalog, fixtures: dict[str, Any]) -> dict[str, Any]:
@@ -245,7 +253,8 @@ def solve_thread(thread: dict[str, Any], catalog: Catalog, fixtures: dict[str, A
     discount = int(thread.get("contractor_tier_discount_bps", 0))
 
     def can_checkout(state: ThreadState) -> bool:
-        return not _basket(state, catalog, market, discount).conflicts
+        current = _basket(state, catalog, market, discount)
+        return not (current.conflicts or current.unit_mismatches)
 
     st = reduce_thread(thread, fixtures, same_product, can_checkout)
     basket = _basket(st, catalog, market, discount)
@@ -288,6 +297,13 @@ def solve_thread(thread: dict[str, Any], catalog: Catalog, fixtures: dict[str, A
 
     if geometry_question:
         message = f"{message} {geometry_question}" if message else geometry_question
+    if basket.unit_mismatches:
+        facts["unit_mismatches"] = basket.unit_mismatches
+        if action != "CHECKOUT_BLOCKED":
+            action = "CLARIFICATION_REQUIRED"
+        units = ", ".join(f"{m['sku_id']} ({m['requested']} requested, expected {m['expected']})"
+                          for m in basket.unit_mismatches)
+        message = ((message + " ") if message else "") + f"Please confirm the quantity and unit for {units}."
 
     # Publish only chargeable outcomes. The unresolved geometry draft is private.
     billable = action in {"QUOTE_READY", "CSV_EXPORT_READY", "PARTIAL_ABSTENTION"}

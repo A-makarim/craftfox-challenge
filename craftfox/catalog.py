@@ -45,6 +45,19 @@ class Product:
     def per_m2(self) -> bool:
         return self.category == "TILES" and self.unit in PER_M2_UNITS
 
+    @property
+    def coverage_unit(self) -> str | None:
+        """Dimension covered by a pack, independent of its price basis. Unknown means count only."""
+        if self.unit == "MTK" or self.per_m2 or (self.category == "TILES" and self.unit in {"PA", "PAL"}):
+            return "m2"
+        # This feed describes boards by area and skirting by length, both sold as pieces.
+        if self.unit == "PCE" and any(n.basis == "BOARD" for n in self.needs):
+            return "m2"
+        if self.unit == "MTR" or (self.unit == "PCE" and self.category == "TILES"
+                                  and "sockelleiste" in self.name.casefold()):
+            return "m"
+        return None
+
     def pack_cents(self, raw_cents: int) -> int:
         """Convert a listed price (or a per-m2 lock / cost override) to one pack."""
         return rhu(Decimal(raw_cents) * self.coverage) if self.per_m2 else raw_cents

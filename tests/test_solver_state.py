@@ -7,6 +7,7 @@ import pytest
 
 import run_eval
 from craftfox.evaluator import evaluate
+from craftfox.extraction import transcript_key
 from craftfox.judge import Judge
 from craftfox.mutations import project
 from craftfox.solver import solve_thread
@@ -101,6 +102,39 @@ def test_nonpositive_scan_needs_confirmation(threads, cat, fx, qty):
     t["events"][0]["requested_m2_net"] = qty
     g = solve_thread(t, cat, fx)
     assert g["action"] == "CLARIFICATION_REQUIRED" and not g["lines"]
+
+
+@pytest.mark.parametrize("sku", ["CF-SAN-GROHE-32918", "CF-SKIRT-60-GRY", "CF-ADH-NANO-05",
+                                 "DE-STD-001", "CF-TRAP-INJ-01", "UK-SCREW-DRY-1000", "CF-TRAP-INJ-02"])
+def test_area_scan_cannot_buy_non_area_goods(threads, cat, fx, sku):
+    item = cat.get(sku)
+    t = deepcopy(threads[SCAN])
+    t["market"] = item.market
+    t["events"][0].update(ean13=item.ean, requested_m2_net=10, waste_bps=1000)
+    t["events"].append(dict(type="ORDER_CHECKOUT_ATTEMPT", event_id="try", seq_ts=7100))
+    g = solve_thread(t, cat, fx)
+    assert g["action"] == "CLARIFICATION_REQUIRED"
+    assert g["event_log"][-1]["checkout"] == "CHECKOUT_BLOCKED"
+    assert not g["lines"] and not g["gross_cents"] and not g["groups"]
+    assert sku in g["agent_message"] and "m2" in g["agent_message"]
+    assert evaluate(project(g, "unit"), {SCAN: t}, {SCAN: g}, cat, Judge())["verdict"] == "PASS"
+
+
+@pytest.mark.parametrize("sku,unit,count", [
+    ("DE-STD-001", "m", 4), ("DE-STD-005", "m2", 10), ("UK-STD-006", "m2", 2),
+    ("CF-SKIRT-60-GRY", "m", 17), ("CF-SKIRT-60-GRY", "pcs", 10),
+    ("UK-PB-125-MR-2412", "m2", 4), ("CF-SAN-GROHE-32918", "pcs", 10),
+    ("CF-TILE-6060-GRY-BOX", "m", None), ("CF-SAN-GROHE-32918", "m", None),
+])
+def test_coverage_dimension_is_distinct_from_selling_unit(cat, sku, unit, count):
+    event = dict(type="VOICE_ASR", event_id="e", seq_ts=1, transcript="unit test")
+    t = dict(thread_id="units", market=cat.get(sku).market, events=[event])
+    fixture = {"mentions": [dict(sku=sku, qty=10, unit=unit)]}
+    g = solve_thread(t, cat, {transcript_key(event["transcript"]): fixture})
+    if count is None:
+        assert g["action"] == "CLARIFICATION_REQUIRED" and not g["lines"]
+    else:
+        assert g["action"] == "QUOTE_READY" and g["lines"][0]["packs"] == count
 
 
 def test_mixed_abstention_bills_only_the_resolved_subset(threads, cat, fx):
