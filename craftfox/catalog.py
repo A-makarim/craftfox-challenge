@@ -40,6 +40,7 @@ class Product:
     status: str
     needs: tuple[Need, ...] = ()
     cls: str | None = None
+    piece_measure: str | None = None
 
     @property
     def per_m2(self) -> bool:
@@ -50,6 +51,9 @@ class Product:
         """Dimension covered by a pack, independent of its price basis. Unknown means count only."""
         if self.unit == "MTK" or self.per_m2 or (self.category == "TILES" and self.unit in {"PA", "PAL"}):
             return "m2"
+        # An explicit piece measure in a new feed takes precedence over legacy name hints.
+        if self.unit == "PCE" and self.piece_measure:
+            return {"MTK": "m2", "MTR": "m"}.get(self.piece_measure)
         # This feed describes boards by area and skirting by length, both sold as pieces.
         if self.unit == "PCE" and any(n.basis == "BOARD" for n in self.needs):
             return "m2"
@@ -163,6 +167,7 @@ def load_catalog(path: Path) -> Catalog:
                 unit=unit, coverage=cov, cost_raw_cents=cost, list_raw_cents=lst,
                 tier_threshold=int(row["tier_packs_threshold"] or 0), tier_bps=int(row["tier_discount_bps"] or 0),
                 status=row["status"].strip(), needs=needs, cls=cls,
+                piece_measure=(row.get("pack_coverage_unit") or "").strip().upper() or None,
             )
     import hashlib
     return Catalog(products, quarantined, hashlib.sha256(raw).hexdigest()[:12])
