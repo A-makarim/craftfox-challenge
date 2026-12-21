@@ -8,6 +8,13 @@ from craftfox.extraction import load_fixtures
 from craftfox.solver import solve_thread
 from run_eval import DATA, _load
 
+
+@pytest.fixture(autouse=True)
+def disable_live_calls(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Running pytest from a shell used for live evaluation must never spend credits.
+    monkeypatch.delenv("CRAFTFOX_LIVE_LLM", raising=False)
+
+
 @pytest.fixture(scope="module")
 def cat() -> Catalog:
     return load_catalog(DATA / "merchant_catalog_hostile.csv")
