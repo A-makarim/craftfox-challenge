@@ -271,6 +271,11 @@ def judge_case(trace: dict[str, Any], gold: dict[str, Any], thread: dict[str, An
         facts["removed_skus"] = gold["removed_skus"]
     events, _ = order_events(thread["events"])
     requests = [e["transcript"] for e in events if e.get("transcript")]
+    # Structured scans also carry user intent. Different areas can round to the same basket.
+    scans = [{k: e[k] for k in ("ean13", "requested_m2_net", "waste_bps") if k in e}
+             for e in events if e["type"] == "BARCODE_SCAN"]
+    if scans:
+        facts["scans"] = scans
     return {
         "requests": requests,
         "facts": facts,
