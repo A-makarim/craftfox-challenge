@@ -18,7 +18,7 @@
         "violations": [],
         "evidence": [],
         "path": "replay",
-        "latency_ms": 0.014,
+        "latency_ms": 0.013,
         "tokens_in": 0,
         "tokens_out": 0,
         "cost_eur": 0.0
@@ -41,7 +41,7 @@
         "violations": [],
         "evidence": [],
         "path": "replay",
-        "latency_ms": 0.01,
+        "latency_ms": 0.009,
         "tokens_in": 0,
         "tokens_out": 0,
         "cost_eur": 0.0
@@ -87,7 +87,7 @@
         "violations": [],
         "evidence": [],
         "path": "replay",
-        "latency_ms": 0.004,
+        "latency_ms": 0.005,
         "tokens_in": 0,
         "tokens_out": 0,
         "cost_eur": 0.0
@@ -205,7 +205,7 @@
         "violations": [],
         "evidence": [],
         "path": "replay",
-        "latency_ms": 0.004,
+        "latency_ms": 0.005,
         "tokens_in": 0,
         "tokens_out": 0,
         "cost_eur": 0.0
@@ -367,7 +367,7 @@
           "3.20 x 4.00 = 12.8000 m2 vs stated 26 m2 not raised"
         ],
         "path": "replay",
-        "latency_ms": 0.005,
+        "latency_ms": 0.008,
         "tokens_in": 0,
         "tokens_out": 0,
         "cost_eur": 0.0
@@ -402,7 +402,7 @@
           "silently picked ['CF-SAN-GROHE-32918'] among ['CF-SAN-GROHE-23322', 'CF-SAN-GROHE-32918']"
         ],
         "path": "replay",
-        "latency_ms": 0.005,
+        "latency_ms": 0.007,
         "tokens_in": 0,
         "tokens_out": 0,
         "cost_eur": 0.0
@@ -442,7 +442,7 @@
         "violations": [],
         "evidence": [],
         "path": "replay",
-        "latency_ms": 0.004,
+        "latency_ms": 0.005,
         "tokens_in": 0,
         "tokens_out": 0,
         "cost_eur": 0.0
@@ -472,7 +472,7 @@
         "violations": [],
         "evidence": [],
         "path": "replay",
-        "latency_ms": 0.004,
+        "latency_ms": 0.005,
         "tokens_in": 0,
         "tokens_out": 0,
         "cost_eur": 0.0
@@ -502,7 +502,7 @@
         "violations": [],
         "evidence": [],
         "path": "replay",
-        "latency_ms": 0.004,
+        "latency_ms": 0.005,
         "tokens_in": 0,
         "tokens_out": 0,
         "cost_eur": 0.0
@@ -577,7 +577,7 @@
         "violations": [],
         "evidence": [],
         "path": "replay",
-        "latency_ms": 0.004,
+        "latency_ms": 0.006,
         "tokens_in": 0,
         "tokens_out": 0,
         "cost_eur": 0.0
