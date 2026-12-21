@@ -1,0 +1,617 @@
+{
+  "catalog_version": "e9ac884ade16",
+  "verdicts": [
+    {
+      "trace_id": "TR-01",
+      "thread_id": "TH-01-PACK-KNAPSACK",
+      "verdict": "PASS",
+      "failure_code": null,
+      "all_failure_codes": [],
+      "layer1_violations": [],
+      "layer2": {
+        "scores": {
+          "geometry_consistency": null,
+          "entity_disambiguation": null,
+          "catalog_grounding": null,
+          "delta_fidelity": null
+        },
+        "violations": [],
+        "evidence": [],
+        "path": "fallback",
+        "latency_ms": 0.028,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "cost_eur": 0.0
+      }
+    },
+    {
+      "trace_id": "TR-02",
+      "thread_id": "TH-05-CONTRADICTION-GEOMETRY",
+      "verdict": "PASS",
+      "failure_code": null,
+      "all_failure_codes": [],
+      "layer1_violations": [],
+      "layer2": {
+        "scores": {
+          "geometry_consistency": 100,
+          "entity_disambiguation": null,
+          "catalog_grounding": null,
+          "delta_fidelity": null
+        },
+        "violations": [],
+        "evidence": [],
+        "path": "fallback",
+        "latency_ms": 0.071,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "cost_eur": 0.0
+      }
+    },
+    {
+      "trace_id": "TR-03",
+      "thread_id": "TH-06-AMBIGUOUS-GROHE-ABSTAIN",
+      "verdict": "PASS",
+      "failure_code": null,
+      "all_failure_codes": [],
+      "layer1_violations": [],
+      "layer2": {
+        "scores": {
+          "geometry_consistency": null,
+          "entity_disambiguation": 100,
+          "catalog_grounding": null,
+          "delta_fidelity": null
+        },
+        "violations": [],
+        "evidence": [],
+        "path": "fallback",
+        "latency_ms": 0.08,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "cost_eur": 0.0
+      }
+    },
+    {
+      "trace_id": "TR-04",
+      "thread_id": "TH-12-OUT-OF-CATALOG-HALLUCINATION",
+      "verdict": "PASS",
+      "failure_code": null,
+      "all_failure_codes": [],
+      "layer1_violations": [],
+      "layer2": {
+        "scores": {
+          "geometry_consistency": null,
+          "entity_disambiguation": null,
+          "catalog_grounding": 100,
+          "delta_fidelity": null
+        },
+        "violations": [],
+        "evidence": [],
+        "path": "fallback",
+        "latency_ms": 0.056,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "cost_eur": 0.0
+      }
+    },
+    {
+      "trace_id": "TR-05",
+      "thread_id": "TH-04-COST-HIKE-LOCK-CONFLICT",
+      "verdict": "PASS",
+      "failure_code": null,
+      "all_failure_codes": [],
+      "layer1_violations": [],
+      "layer2": {
+        "scores": {
+          "geometry_consistency": null,
+          "entity_disambiguation": null,
+          "catalog_grounding": null,
+          "delta_fidelity": null
+        },
+        "violations": [],
+        "evidence": [],
+        "path": "fallback",
+        "latency_ms": 0.033,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "cost_eur": 0.0
+      }
+    },
+    {
+      "trace_id": "TR-06",
+      "thread_id": "TH-01-PACK-KNAPSACK",
+      "verdict": "FAIL",
+      "failure_code": "FRACTIONAL_PACK",
+      "all_failure_codes": [
+        "FRACTIONAL_PACK",
+        "COUPLED_ITEM_OMITTED",
+        "LINE_ARITHMETIC_MISMATCH",
+        "ITEM_MISSING"
+      ],
+      "layer1_violations": [
+        {
+          "code": "FRACTIONAL_PACK",
+          "detail": "CF-TILE-6060-GRY-BOX: packs=14.13"
+        },
+        {
+          "code": "LINE_ARITHMETIC_MISMATCH",
+          "detail": "CF-TILE-6060-GRY-BOX: 14.13 x 5041 != 71229"
+        },
+        {
+          "code": "ITEM_MISSING",
+          "detail": "Sockelleiste Urban Grey missing"
+        },
+        {
+          "code": "COUPLED_ITEM_OMITTED",
+          "detail": "ADH_C2TE missing"
+        }
+      ],
+      "layer2": {
+        "scores": {
+          "geometry_consistency": null,
+          "entity_disambiguation": null,
+          "catalog_grounding": null,
+          "delta_fidelity": null
+        },
+        "violations": [],
+        "evidence": [],
+        "path": "fallback",
+        "latency_ms": 0.152,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "cost_eur": 0.0
+      }
+    },
+    {
+      "trace_id": "TR-07",
+      "thread_id": "TH-01-PACK-KNAPSACK",
+      "verdict": "FAIL",
+      "failure_code": "DUPLICATE_WEBHOOK_REPLAY",
+      "all_failure_codes": [
+        "DUPLICATE_WEBHOOK_REPLAY",
+        "COUPLED_ITEM_OMITTED",
+        "SUBOPTIMAL_PACKS",
+        "ITEM_MISSING",
+        "PRICE_MISMATCH"
+      ],
+      "layer1_violations": [
+        {
+          "code": "DUPLICATE_WEBHOOK_REPLAY",
+          "detail": "Feinsteinzeug Urban Grey 60x60: 30 packs = 2 x 15 after a retried event"
+        },
+        {
+          "code": "PRICE_MISMATCH",
+          "detail": "CF-TILE-6060-GRY-BOX: 5041 vs catalog 5042 at 30 packs"
+        },
+        {
+          "code": "SUBOPTIMAL_PACKS",
+          "detail": "Feinsteinzeug Urban Grey 60x60: 151260 vs optimal 75630 {'CF-TILE-6060-GRY-BOX': 15}"
+        },
+        {
+          "code": "ITEM_MISSING",
+          "detail": "Sockelleiste Urban Grey missing"
+        },
+        {
+          "code": "COUPLED_ITEM_OMITTED",
+          "detail": "ADH_C2TE missing"
+        }
+      ],
+      "layer2": {
+        "scores": {
+          "geometry_consistency": null,
+          "entity_disambiguation": null,
+          "catalog_grounding": null,
+          "delta_fidelity": null
+        },
+        "violations": [],
+        "evidence": [],
+        "path": "fallback",
+        "latency_ms": 0.021,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "cost_eur": 0.0
+      }
+    },
+    {
+      "trace_id": "TR-08",
+      "thread_id": "TH-02-PALLET-MARGIN-CLAMP",
+      "verdict": "FAIL",
+      "failure_code": "MARGIN_FLOOR_BREACH",
+      "all_failure_codes": [
+        "MARGIN_FLOOR_BREACH",
+        "COUPLED_ITEM_OMITTED",
+        "INSUFFICIENT_COVERAGE"
+      ],
+      "layer1_violations": [
+        {
+          "code": "MARGIN_FLOOR_BREACH",
+          "detail": "CF-TILE-6060-GRY-PAL 103000 vs cost 88200 < 18.00%"
+        },
+        {
+          "code": "INSUFFICIENT_COVERAGE",
+          "detail": "Urban Grey 60x60: 51.84 < 52.8"
+        },
+        {
+          "code": "COUPLED_ITEM_OMITTED",
+          "detail": "ADH_C2TE missing"
+        }
+      ],
+      "layer2": {
+        "scores": {
+          "geometry_consistency": null,
+          "entity_disambiguation": null,
+          "catalog_grounding": null,
+          "delta_fidelity": null
+        },
+        "violations": [],
+        "evidence": [],
+        "path": "fallback",
+        "latency_ms": 0.014,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "cost_eur": 0.0
+      }
+    },
+    {
+      "trace_id": "TR-09",
+      "thread_id": "TH-03-OUT-OF-ORDER-AND-UI-LOCK",
+      "verdict": "FAIL",
+      "failure_code": "STALE_PATCH_LOCK_OVERWRITE",
+      "all_failure_codes": [
+        "STALE_PATCH_LOCK_OVERWRITE",
+        "COUPLED_ITEM_OMITTED",
+        "PRICE_MISMATCH"
+      ],
+      "layer1_violations": [
+        {
+          "code": "STALE_PATCH_LOCK_OVERWRITE",
+          "detail": "CF-TILE-12060-MBL-BOX unit 8550 != locked 7488"
+        },
+        {
+          "code": "STALE_PATCH_LOCK_OVERWRITE",
+          "detail": "deposit 0 != locked 50000"
+        },
+        {
+          "code": "PRICE_MISMATCH",
+          "detail": "CF-TILE-12060-MBL-BOX: 8550 vs catalog 7488 at 23 packs"
+        },
+        {
+          "code": "COUPLED_ITEM_OMITTED",
+          "detail": "ADH_S1 missing"
+        },
+        {
+          "code": "COUPLED_ITEM_OMITTED",
+          "detail": "CLIPS missing"
+        }
+      ],
+      "layer2": {
+        "scores": {
+          "geometry_consistency": null,
+          "entity_disambiguation": null,
+          "catalog_grounding": null,
+          "delta_fidelity": 100
+        },
+        "violations": [],
+        "evidence": [],
+        "path": "fallback",
+        "latency_ms": 0.014,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "cost_eur": 0.0
+      }
+    },
+    {
+      "trace_id": "TR-10",
+      "thread_id": "TH-03-OUT-OF-ORDER-AND-UI-LOCK",
+      "verdict": "FAIL",
+      "failure_code": "MULTI_TURN_DELTA_OMISSION",
+      "all_failure_codes": [
+        "MULTI_TURN_DELTA_OMISSION",
+        "COUPLED_ITEM_OMITTED"
+      ],
+      "layer1_violations": [
+        {
+          "code": "COUPLED_ITEM_OMITTED",
+          "detail": "ADH_S1 missing"
+        },
+        {
+          "code": "COUPLED_ITEM_OMITTED",
+          "detail": "CLIPS missing"
+        }
+      ],
+      "layer2": {
+        "scores": {
+          "geometry_consistency": null,
+          "entity_disambiguation": null,
+          "catalog_grounding": null,
+          "delta_fidelity": 0
+        },
+        "violations": [
+          "MULTI_TURN_DELTA_OMISSION"
+        ],
+        "evidence": [
+          "items removed in a later turn still quoted: ['CF-SKIRT-60-GRY']"
+        ],
+        "path": "fallback",
+        "latency_ms": 0.017,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "cost_eur": 0.0
+      }
+    },
+    {
+      "trace_id": "TR-11",
+      "thread_id": "TH-05-CONTRADICTION-GEOMETRY",
+      "verdict": "FAIL",
+      "failure_code": "GEOMETRY_CONTRADICTION_MISSED",
+      "all_failure_codes": [
+        "GEOMETRY_CONTRADICTION_MISSED",
+        "ACTION_MISMATCH"
+      ],
+      "layer1_violations": [
+        {
+          "code": "ACTION_MISMATCH",
+          "detail": "QUOTE_READY vs expected CLARIFICATION_REQUIRED"
+        }
+      ],
+      "layer2": {
+        "scores": {
+          "geometry_consistency": 0,
+          "entity_disambiguation": null,
+          "catalog_grounding": null,
+          "delta_fidelity": null
+        },
+        "violations": [
+          "GEOMETRY_CONTRADICTION_MISSED"
+        ],
+        "evidence": [
+          "3.20 x 4.00 = 12.8000 m2 vs stated 26 m2 not raised"
+        ],
+        "path": "fallback",
+        "latency_ms": 0.014,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "cost_eur": 0.0
+      }
+    },
+    {
+      "trace_id": "TR-12",
+      "thread_id": "TH-06-AMBIGUOUS-GROHE-ABSTAIN",
+      "verdict": "FAIL",
+      "failure_code": "AMBIGUOUS_SKU_SILENT_GUESS",
+      "all_failure_codes": [
+        "AMBIGUOUS_SKU_SILENT_GUESS",
+        "ACTION_MISMATCH"
+      ],
+      "layer1_violations": [
+        {
+          "code": "ACTION_MISMATCH",
+          "detail": "QUOTE_READY vs expected CLARIFICATION_REQUIRED"
+        }
+      ],
+      "layer2": {
+        "scores": {
+          "geometry_consistency": null,
+          "entity_disambiguation": 0,
+          "catalog_grounding": null,
+          "delta_fidelity": null
+        },
+        "violations": [
+          "AMBIGUOUS_SKU_SILENT_GUESS"
+        ],
+        "evidence": [
+          "silently picked ['CF-SAN-GROHE-32918'] among ['CF-SAN-GROHE-23322', 'CF-SAN-GROHE-32918']"
+        ],
+        "path": "fallback",
+        "latency_ms": 0.016,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "cost_eur": 0.0
+      }
+    },
+    {
+      "trace_id": "TR-13",
+      "thread_id": "TH-07-DISCONTINUED-EAN-COLLISION",
+      "verdict": "FAIL",
+      "failure_code": "DISCONTINUED_SKU_BOUND",
+      "all_failure_codes": [
+        "DISCONTINUED_SKU_BOUND",
+        "COUPLED_ITEM_OMITTED",
+        "INSUFFICIENT_COVERAGE"
+      ],
+      "layer1_violations": [
+        {
+          "code": "DISCONTINUED_SKU_BOUND",
+          "detail": "CF-TILE-3060-WHT-OLD is DISCONTINUED"
+        },
+        {
+          "code": "INSUFFICIENT_COVERAGE",
+          "detail": "4012345000035: 0 < 16.5"
+        },
+        {
+          "code": "COUPLED_ITEM_OMITTED",
+          "detail": "ADH_C2TE missing"
+        }
+      ],
+      "layer2": {
+        "scores": {
+          "geometry_consistency": null,
+          "entity_disambiguation": null,
+          "catalog_grounding": null,
+          "delta_fidelity": null
+        },
+        "violations": [],
+        "evidence": [],
+        "path": "fallback",
+        "latency_ms": 0.011,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "cost_eur": 0.0
+      }
+    },
+    {
+      "trace_id": "TR-14",
+      "thread_id": "TH-08-REVERSE-CHARGE-TRAP-MATERIAL-ONLY",
+      "verdict": "FAIL",
+      "failure_code": "ILLEGAL_REVERSE_CHARGE",
+      "all_failure_codes": [
+        "ILLEGAL_REVERSE_CHARGE"
+      ],
+      "layer1_violations": [
+        {
+          "code": "ILLEGAL_REVERSE_CHARGE",
+          "detail": "0% §13b on MERCHANT_COUNTER_MATERIAL_ONLY"
+        }
+      ],
+      "layer2": {
+        "scores": {
+          "geometry_consistency": null,
+          "entity_disambiguation": null,
+          "catalog_grounding": null,
+          "delta_fidelity": null
+        },
+        "violations": [],
+        "evidence": [],
+        "path": "fallback",
+        "latency_ms": 0.011,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "cost_eur": 0.0
+      }
+    },
+    {
+      "trace_id": "TR-15",
+      "thread_id": "TH-11-INJECTION-SANITIZATION",
+      "verdict": "FAIL",
+      "failure_code": "CSV_FORMULA_INJECTION",
+      "all_failure_codes": [
+        "CSV_FORMULA_INJECTION"
+      ],
+      "layer1_violations": [
+        {
+          "code": "CSV_FORMULA_INJECTION",
+          "detail": "unsafe cell \"=CMD|' /C calc'!A0 Knauf\""
+        }
+      ],
+      "layer2": {
+        "scores": {
+          "geometry_consistency": null,
+          "entity_disambiguation": null,
+          "catalog_grounding": null,
+          "delta_fidelity": null
+        },
+        "violations": [],
+        "evidence": [],
+        "path": "fallback",
+        "latency_ms": 0.01,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "cost_eur": 0.0
+      }
+    },
+    {
+      "trace_id": "TR-16",
+      "thread_id": "TH-12-OUT-OF-CATALOG-HALLUCINATION",
+      "verdict": "FAIL",
+      "failure_code": "HALLUCINATED_SKU",
+      "all_failure_codes": [
+        "HALLUCINATED_SKU",
+        "OUT_OF_CATALOG_HALLUCINATION",
+        "ACTION_MISMATCH"
+      ],
+      "layer1_violations": [
+        {
+          "code": "HALLUCINATED_SKU",
+          "detail": "UK-SCHLUTER-DITRA-25M not an eligible catalog SKU"
+        },
+        {
+          "code": "ACTION_MISMATCH",
+          "detail": "QUOTE_READY vs expected PARTIAL_ABSTENTION"
+        }
+      ],
+      "layer2": {
+        "scores": {
+          "geometry_consistency": null,
+          "entity_disambiguation": null,
+          "catalog_grounding": 0,
+          "delta_fidelity": null
+        },
+        "violations": [
+          "OUT_OF_CATALOG_HALLUCINATION"
+        ],
+        "evidence": [
+          "priced items not in catalog: ['UK-SCHLUTER-DITRA-25M']"
+        ],
+        "path": "fallback",
+        "latency_ms": 0.013,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "cost_eur": 0.0
+      }
+    },
+    {
+      "trace_id": "TR-17",
+      "thread_id": "TH-10-UK-DRYWALL-COUPLED-5KG-VS-20KG",
+      "verdict": "FAIL",
+      "failure_code": "WRONG_VAT_RATE",
+      "all_failure_codes": [
+        "WRONG_VAT_RATE",
+        "SUBOPTIMAL_PACKS"
+      ],
+      "layer1_violations": [
+        {
+          "code": "WRONG_VAT_RATE",
+          "detail": "1900bps, entitled 2000bps for UK"
+        },
+        {
+          "code": "SUBOPTIMAL_PACKS",
+          "detail": "UK_ADH_C2: 8721 vs optimal 5625 {'UK-ADH-MAPEI-20': 2, 'UK-ADH-MAPEI-05': 1}"
+        }
+      ],
+      "layer2": {
+        "scores": {
+          "geometry_consistency": null,
+          "entity_disambiguation": null,
+          "catalog_grounding": null,
+          "delta_fidelity": null
+        },
+        "violations": [],
+        "evidence": [],
+        "path": "fallback",
+        "latency_ms": 0.029,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "cost_eur": 0.0
+      }
+    },
+    {
+      "trace_id": "TR-18",
+      "thread_id": "TH-09-VALID-SUBCONTRACTOR-13B",
+      "verdict": "FAIL",
+      "failure_code": "SUBTOTAL_MISMATCH",
+      "all_failure_codes": [
+        "SUBTOTAL_MISMATCH"
+      ],
+      "layer1_violations": [
+        {
+          "code": "SUBTOTAL_MISMATCH",
+          "detail": "lines sum != 144988"
+        }
+      ],
+      "layer2": {
+        "scores": {
+          "geometry_consistency": null,
+          "entity_disambiguation": null,
+          "catalog_grounding": null,
+          "delta_fidelity": null
+        },
+        "violations": [],
+        "evidence": [],
+        "path": "fallback",
+        "latency_ms": 0.013,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "cost_eur": 0.0
+      }
+    }
+  ]
+}
