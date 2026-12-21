@@ -1,9 +1,12 @@
-*.md
-!ARCHITECTURE.md
-!artifacts/mutation_report.md
+# planning notes (kept local)
+PLAN.md
+CLAUDE.md
+CODEX_*.md
+
 __pycache__/
 *.pyc
 .pytest_cache/
+.mypy_cache/
 .venv/
 .env
 artifacts/judge_cache.json
