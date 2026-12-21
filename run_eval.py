@@ -47,14 +47,14 @@ def main(argv: list[str] | None = None) -> int:
     cache = {} if args.no_cache or not cache_path.exists() else json.loads(cache_path.read_text(encoding="utf-8"))
     judge = Judge.from_env(cache)
     golds = {tid: solve_thread(t, cat, fixtures) for tid, t in threads.items()}
+    trace_calls: list[dict[str, Any]] = []
 
     if not args.self_test_mutations:
         _dump(ART / "solved_threads.json", {
             "catalog_version": cat.version, "quarantined": cat.quarantined, "threads": list(golds.values())})
         verdicts = [evaluate(tr, threads, golds, cat, judge) for tr in _load("evaluation_traces_18.json")]
-        stats = [{"trace_id": v["trace_id"], **v.pop("telemetry")} for v in verdicts]
+        trace_calls = [{"trace_id": v["trace_id"], **v.pop("telemetry")} for v in verdicts]
         _dump(ART / "trace_verdicts.json", {"catalog_version": cat.version, "verdicts": verdicts})
-        _dump(ART / "run_stats.json", {"layer2_calls": stats, "judge_totals": judge.stats})
         n_pass = sum(v["verdict"] == "PASS" for v in verdicts)
         print(f"solved {len(golds)} threads; graded {len(verdicts)} traces: {n_pass} PASS / {len(verdicts) - n_pass} FAIL")
         for v in verdicts:
@@ -69,6 +69,9 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  SURVIVOR {r['fault']}: {r['result']} observed={r['observed']}")
 
     _dump(cache_path, judge.cache)
+    # written last so the totals cover the whole invocation (traces + mutation harness)
+    _dump(ART / "run_stats.json", {"mode": "self-test-mutations" if args.self_test_mutations else "full",
+                                   "trace_calls": trace_calls, "judge_totals": judge.stats})
     s = judge.stats
     print(f"layer2: replay={s['replay']} fallback={s['fallback']} live={s['live']} "
           f"tokens={s['tokens_in']}/{s['tokens_out']} cost=EUR {s['cost_eur']:.4f}")

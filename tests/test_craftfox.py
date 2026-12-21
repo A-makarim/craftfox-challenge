@@ -301,6 +301,15 @@ def test_artifacts_are_reproducible(tmp_path, monkeypatch):
     first = {n: (tmp_path / n).read_bytes() for n in ("solved_threads.json", "trace_verdicts.json", "mutation_report.md")}
     assert run_eval.main([]) == 0  # second run replays from the cache
     assert {n: (tmp_path / n).read_bytes() for n in first} == first
+    totals = json.loads((tmp_path / "run_stats.json").read_text(encoding="utf-8"))["judge_totals"]
+    assert totals["replay"] + totals["fallback"] + totals["live"] == 18 + 30  # traces + 15 baselines + 15 mutants
+
+
+def test_self_test_mode_writes_run_stats(tmp_path, monkeypatch):
+    monkeypatch.setattr(run_eval, "ART", tmp_path)
+    assert run_eval.main(["--self-test-mutations"]) == 0
+    stats = json.loads((tmp_path / "run_stats.json").read_text(encoding="utf-8"))
+    assert stats["mode"] == "self-test-mutations" and sum(stats["judge_totals"][k] for k in ("replay", "fallback", "live")) == 30
 
 
 # --- mutation harness -----------------------------------------------------------------------------
