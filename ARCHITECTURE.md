@@ -10,7 +10,7 @@ The offline CLI solves 12 event streams, verifies 18 independent candidates and 
 
 **Pricing.** Only tile PK/KTN list and wholesale prices convert from m². Round half-up at pack conversion, after additive tier and contractor discounts, then once for subtotal VAT. Use integer ceiling division for the 18% floor. A pinned SKU keeps its price without discounts or clamping. Deposits stay outside VAT. Apply 19% DE or 20% UK, with zero only for a verified, claimed DE subcontractor installation.
 
-Check coverage units before waste. MTK, tile packs, pallets and boards cover area. MTR and skirting cover length. Incompatible requests need clarification. Combine Decimal demand after waste. Derive dependencies once from that demand or purchased board count. Explicit counts stay fixed. Enumerate through the larger of the coverage ceiling and each SKU's tier threshold. Beyond both bounds removing one pack preserves coverage and the tier. Minimize net cents, then excess and pack count.
+Check units before waste. MTK, tile packs, pallets and boards cover area. MTR and skirting cover length. Ask about mismatches. Derive dependencies once from demand with waste or purchased boards. Keep explicit counts fixed. Enumerate larger packs through coverage plus any higher tier threshold. For the smallest pack, only the minimum feasible count and next tier can win because cost is linear within each tier. Minimize net cents, then excess and pack count.
 
 ### Independent verification
 

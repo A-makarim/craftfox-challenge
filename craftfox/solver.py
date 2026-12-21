@@ -7,7 +7,7 @@ import io
 import itertools
 from dataclasses import dataclass, field
 from decimal import Decimal
-from typing import Any
+from typing import Any, Iterator
 
 from .catalog import Catalog, Product, csv_safe, match_products
 from .extraction import Mention
@@ -72,20 +72,37 @@ class Chosen:
         return self.packs * self.unit_net
 
 
-def knapsack(members: list[Product], need: Decimal, ctx: PriceCtx) -> list[Chosen]:
-    """Lowest net-cost integer pack combination covering >= need. Prices are non-linear (tier, clamp,
-    locks), so enumerate. Per SKU search 0..max(ceil(need/coverage), tier_threshold): buying past the
-    need can be cheaper when it unlocks a tier. Ties: less overage, fewer packs, catalog order."""
-    if need <= 0:
-        return []
+def _pack_counts(members: list[Product], need: Decimal, ctx: PriceCtx) -> Iterator[tuple[int, ...]]:
+    """Solve the smallest pack count analytically, retaining original order for ties."""
+    pivot = min(range(len(members)), key=lambda i: members[i].coverage)
+    last = members[pivot]
     # A SKU with a manual price or deposit cannot silently vanish via substitution.
-    ranges = [range(int(p.sku in ctx.pinned_skus or p.sku in ctx.locked_prices_m2),
-                    max(ceil_int(need / p.coverage), p.tier_threshold) + 1) for p in members]
+    floors = [int(p.sku in ctx.pinned_skus or p.sku in ctx.locked_prices_m2) for p in members]
+    ranges = []
+    for i, p in enumerate(members):
+        if i == pivot:
+            continue
+        limit = ceil_int(need / p.coverage)
+        # Beyond full coverage only a new discount tier can improve the cost.
+        extra = (p.tier_threshold,) if p.tier_threshold > limit else ()
+        ranges.append(itertools.chain(range(floors[i], limit + 1), extra))
+    for rest in itertools.product(*ranges):
+        counts = rest[:pivot] + (0,) + rest[pivot:]
+        covered = sum((p.coverage * n for p, n in zip(members, counts)), Decimal(0))
+        minimum = max(floors[pivot], ceil_int((need - covered) / last.coverage))
+        # Cost is linear within each tier. Only the first feasible count in each can win.
+        yield rest[:pivot] + (minimum,) + rest[pivot:]
+        if last.tier_threshold > minimum:
+            yield rest[:pivot] + (last.tier_threshold,) + rest[pivot:]
+
+
+def knapsack(members: list[Product], need: Decimal, ctx: PriceCtx) -> list[Chosen]:
+    """Minimize net cost, then overage, pack count and the original count tuple."""
+    if need <= 0 or not members:
+        return []
     best: tuple[Any, ...] | None = None
     best_combo: list[Chosen] = []
-    for counts in itertools.product(*ranges):
-        if sum(counts) == 0:
-            continue
+    for counts in _pack_counts(members, need, ctx):
         covered = sum((p.coverage * n for p, n in zip(members, counts)), Decimal(0))
         if covered < need:
             continue
