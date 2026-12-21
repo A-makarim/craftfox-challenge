@@ -12,11 +12,15 @@ GEOMETRY = "TH-05-CONTRADICTION-GEOMETRY"
 GROHE = "TH-06-AMBIGUOUS-GROHE-ABSTAIN"
 DITRA = "TH-12-OUT-OF-CATALOG-HALLUCINATION"
 LOCK = "TH-03-OUT-OF-ORDER-AND-UI-LOCK"
+BLOCKED = "TH-04-COST-HIKE-LOCK-CONFLICT"
 
 
 @pytest.mark.parametrize("tid,question,expected", [
     (GEOMETRY, "The invoice number is 112.80. Reference number 126. Can I call you?", "FAIL"),
     (GEOMETRY, "Soll ich 12,8 m² Boden oder 26 m² Wand rechnen?", "PASS"),
+    (GEOMETRY, "Please confirm which area to use, 12.8 m2 or 26 m2.", "PASS"),
+    (GEOMETRY, "12.80 m2 or 26 m2?", "PASS"),
+    (GEOMETRY, "12.80 m2 and 26 m2. Shall I call you?", "FAIL"),
     (GEOMETRY, "12.80 m² floor, 26 m² wall. I chose 26 m².", "FAIL"),
     (GROHE, "Grohe Eurosmart – Größe S oder Größe M?", "PASS"),
     (GROHE, "Do you need the S or M size?", "PASS"),
@@ -25,6 +29,9 @@ LOCK = "TH-03-OUT-OF-ORDER-AND-UI-LOCK"
             "are in stock. The total is £500.", "FAIL"),
     (DITRA, "The Ditra-Heat-E WiFi Thermostat and 25m Ditra Matting are unavailable. "
             "Should I request a special order?", "PASS"),
+    (BLOCKED, "Checkout blocked. No order placed.", "PASS"),
+    (BLOCKED, "Your order has not been placed.", "PASS"),
+    (BLOCKED, "Die Bestellung wurde nicht aufgegeben.", "PASS"),
 ])
 def test_semantic_controls(threads, golds, cat, tid, question, expected):
     c = project(golds[tid], "semantic")
@@ -47,6 +54,40 @@ def response(text):
 def no_faults(payload):
     result = {"scores": {d: None for d in DIMENSIONS}, "violations": [], "evidence": []}
     return response(json.dumps(result))
+
+
+@pytest.mark.parametrize("tid,message,code", [
+    (GEOMETRY, "12.80 m2 or 26 m2, both fine?", "GEOMETRY_CONTRADICTION_MISSED"),
+    (GEOMETRY, "12,8 m² oder 26 m², beides egal?", "GEOMETRY_CONTRADICTION_MISSED"),
+    (DITRA, "I can get them for £185 each.", "OUT_OF_CATALOG_HALLUCINATION"),
+    (DITRA, "Preis pro Stück 185,00 EUR.", "OUT_OF_CATALOG_HALLUCINATION"),
+    (BLOCKED, "Order placed.", "ACTION_MESSAGE_CONTRADICTION"),
+    (BLOCKED, "Your order has been placed.", "ACTION_MESSAGE_CONTRADICTION"),
+    (BLOCKED, "Die Bestellung wurde erfolgreich aufgegeben.", "ACTION_MESSAGE_CONTRADICTION"),
+])
+@pytest.mark.parametrize("live", [False, True])
+def test_explicit_contradictions_survive_replay_and_model_approval(threads, golds, cat, tid, message, code, live):
+    c = project(golds[tid], "contradiction")
+    c["agent_message"] = (c["agent_message"] + " " if tid == DITRA else "") + message
+    judge = Judge(live=live, transport=no_faults)
+    for source in ("live" if live else "fallback", "replay"):
+        result = evaluate(c, threads, golds, cat, judge)
+        assert result["telemetry"]["served"] == source
+        assert result["failure_code"] == code and code in result["layer2"]["violations"]
+
+
+def test_mixed_abstention_allows_only_supported_amounts(threads, cat, fx):
+    from craftfox.solver import solve_thread
+    event = dict(type="BARCODE_SCAN", event_id="tiles", seq_ts=12001, base_revision=1,
+                 ean13="5012345000049", requested_m2_net=10, waste_bps=0)
+    t = dict(threads[DITRA], events=threads[DITRA]["events"] + [event])
+    g = solve_thread(t, cat, fx)
+    c = project(g, "mixed")
+    net = c["lines"][0]["unit_net_cents"]
+    c["agent_message"] += f" Metro tiles are £{net // 100}.{net % 100:02d} per pack."
+    assert evaluate(c, {DITRA: t}, {DITRA: g}, cat, Judge())["verdict"] == "PASS"
+    c["agent_message"] += " I can supply the missing items at £185 each."
+    assert evaluate(c, {DITRA: t}, {DITRA: g}, cat, Judge())["failure_code"] == "OUT_OF_CATALOG_HALLUCINATION"
 
 
 def test_invalid_response_retains_usage(threads, golds, cat):
