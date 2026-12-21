@@ -257,7 +257,7 @@ def solve_thread(thread: dict[str, Any], catalog: Catalog, fixtures: dict[str, A
         buf = io.StringIO()
         w = csv.writer(buf, delimiter=";", lineterminator="\n")
         for c in lines:
-            w.writerow([c.product.sku, csv_safe(c.product.name), c.packs,
+            w.writerow([csv_safe(c.product.sku), csv_safe(c.product.name), c.packs,
                         _fmt(c.unit_net, market), _fmt(c.line_net, market)])
         export = buf.getvalue().rstrip("\n")
 
