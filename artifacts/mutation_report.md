@@ -1,6 +1,6 @@
 # Mutation report
 
-**Kill rate: 15/15** — PASS (runtime 0.00s)
+**Kill rate: 15/15** — PASS
 
 Each mutant starts from a reference solution that passes both layers, changes one behaviour, recomputes dependent totals, and must fail with the intended code from the intended layer.
 
