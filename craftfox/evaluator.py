@@ -214,23 +214,34 @@ def _replayed_items(thread: dict[str, Any], gold: dict[str, Any],
     if not retried:
         return set()
     events, _ = order_events(thread["events"])
-    sources = [e for e in events if e["event_id"] in retried]
-    voice = any(e["type"] == "VOICE_ASR" for e in sources)
-    scans = {e["ean13"] for e in sources if e["type"] == "BARCODE_SCAN"}
+    demands = {e["event_id"] for e in events if e["type"] in {"VOICE_ASR", "BARCODE_SCAN"}}
+    sources = gold["facts"].get("demand_sources", {})
+    eligible = retried & demands
+    matches: dict[str, set[str]] = {}
+    contradicted: set[str] = set()
     doubled: set[str] = set()
     for group in gold["groups"]:
-        if group["kind"] != "ITEM":
+        if group["kind"] != "ITEM" or not group["members"]:
             continue
+        # A combined quantity from several events cannot establish which one replayed.
+        owners = {eid for sku in group["members"] for eid in sources.get(sku, demands)}
+        if len(owners) != 1 or not owners <= eligible:
+            continue
+        owner = owners.pop()
         submitted: dict[str, int] = {}
         for line, product in known:
-            if product.sku in group["members"] and (voice or product.ean in scans):
+            if product.sku in group["members"]:
                 if not _is_int(line.get("packs")):
-                    return set()
+                    contradicted.add(owner)
+                    continue
                 submitted[product.sku] = submitted.get(product.sku, 0) + line["packs"]
         if submitted:
             if submitted != {sku: 2 * n for sku, n in group["chosen"].items()}:
-                return set()
-            doubled.update(submitted)
+                contradicted.add(owner)
+            matches.setdefault(owner, set()).update(submitted)
+    for owner, skus in matches.items():
+        if owner not in contradicted:
+            doubled.update(skus)
     return doubled
 
 
@@ -253,7 +264,7 @@ def _basket(trace: dict[str, Any], gold: dict[str, Any], cat: Catalog, ctx: Pric
         if not tl and not twins:
             add("COUPLED_ITEM_OMITTED" if g["kind"] == "COUPLED" else "ITEM_MISSING", f"{g['label']} missing")
             continue
-        if members & replayed:
+        if g["kind"] == "ITEM" and members & replayed:
             add("DUPLICATE_WEBHOOK_REPLAY", f"{g['label']}: {cand_packs} packs = 2 x {gold_packs} after a retried event")
         if any(not _is_int(ln.get("packs")) for ln, _ in tl):
             continue

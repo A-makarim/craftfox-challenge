@@ -91,6 +91,20 @@ def test_replay_requires_a_matching_demand_event(threads, cat, fx, retry, sku, r
     assert result["failure_code"] == ("DUPLICATE_WEBHOOK_REPLAY" if replayed else "SUBOPTIMAL_PACKS")
 
 
+@pytest.mark.parametrize("separate_demand", ["scan", "voice"])
+def test_unrelated_demand_does_not_mask_retried_voice(threads, cat, fx, separate_demand):
+    tid = "TH-01-PACK-KNAPSACK"
+    other = "TH-07-DISCONTINUED-EAN-COLLISION" if separate_demand == "scan" else "TH-04-COST-HIKE-LOCK-CONFLICT"
+    t = dict(threads[tid], events=threads[tid]["events"] + [threads[other]["events"][0]])
+    g = solve_thread(t, cat, fx)
+    c = project(g, "retried voice")
+    assert evaluate(c, {tid: t}, {tid: g}, cat, Judge())["verdict"] == "PASS"
+    for line in c["lines"]:
+        if line["sku_id"] in {"CF-TILE-6060-GRY-BOX", "CF-SKIRT-60-GRY"}:
+            line["packs"] *= 2
+    assert evaluate(retotal(c), {tid: t}, {tid: g}, cat, Judge())["failure_code"] == "DUPLICATE_WEBHOOK_REPLAY"
+
+
 @pytest.mark.parametrize("bad", [Decimal("50000.0"), True, -1])
 def test_deposit_must_be_nonnegative_integer(threads, golds, cat, bad):
     t = project(golds["TH-03-OUT-OF-ORDER-AND-UI-LOCK"], "candidate")

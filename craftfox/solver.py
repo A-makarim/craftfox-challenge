@@ -341,6 +341,15 @@ def solve_thread(thread: dict[str, Any], catalog: Catalog, fixtures: dict[str, A
         export = buf.getvalue().rstrip("\n")
 
     # Give the judge the amended demand and pack sizes, without the expected answer.
+    # With multiple originating requests the event log alone cannot attribute a
+    # retry to the right products. Keep that provenance for Layer 1 only.
+    if st.duplicates_dropped and sum(e["type"] in ("VOICE_ASR", "BARCODE_SCAN") for e in st.log) > 1:
+        sources: dict[str, set[str]] = {}
+        for it in st.items:
+            for product in resolve(it.mention, catalog, market)[1]:
+                sources.setdefault(product.sku, set()).add(it.source_event)
+        facts["demand_sources"] = {sku: sorted(ids) for sku, ids in sources.items()}
+
     changed = {p.sku for it in st.items if it.quantity_updated
                for p in resolve(it.mention, catalog, market)[1]}
     if changed and billable:
