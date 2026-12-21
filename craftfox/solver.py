@@ -35,6 +35,7 @@ class PriceCtx:
     contractor_bps: int
     cost_overrides_m2: dict[str, int] = field(default_factory=dict)
     locked_prices_m2: dict[str, int] = field(default_factory=dict)
+    pinned_skus: set[str] = field(default_factory=set)
 
 
 def unit_cost(p: Product, ctx: PriceCtx) -> int:
@@ -75,7 +76,11 @@ def knapsack(members: list[Product], need: Decimal, ctx: PriceCtx) -> list[Chose
     """Lowest net-cost integer pack combination covering >= need. Prices are non-linear (tier, clamp,
     locks), so enumerate. Per SKU search 0..max(ceil(need/coverage), tier_threshold): buying past the
     need can be cheaper when it unlocks a tier. Ties: less overage, fewer packs, catalog order."""
-    ranges = [range(0, max(ceil_int(need / p.coverage), p.tier_threshold) + 1) for p in members]
+    if need <= 0:
+        return []
+    # A SKU with a manual price or deposit cannot silently vanish via substitution.
+    ranges = [range(int(p.sku in ctx.pinned_skus or p.sku in ctx.locked_prices_m2),
+                    max(ceil_int(need / p.coverage), p.tier_threshold) + 1) for p in members]
     best: tuple[Any, ...] | None = None
     best_combo: list[Chosen] = []
     for counts in itertools.product(*ranges):
@@ -150,23 +155,36 @@ def _de_num(d: Decimal) -> str:
     return f"{d:.2f}".replace(".", ",")
 
 
-def solve_thread(thread: dict[str, Any], catalog: Catalog, fixtures: dict[str, Any]) -> dict[str, Any]:
-    market = thread["market"]
+@dataclass
+class Demand:
+    label: str
+    members: list[Product]
+    qty: Decimal = Decimal(0)
 
-    def same_product(query: str, m: Mention) -> bool:
-        a = {p.sku for p in match_products(catalog, query, market)}
-        _, b = resolve(m, catalog, market)
-        return bool(a & {p.sku for p in b})
 
-    st: ThreadState = reduce_thread(thread, fixtures, same_product)
-    ctx = PriceCtx(int(thread.get("contractor_tier_discount_bps", 0)), dict(st.cost_overrides_m2),
+@dataclass
+class Basket:
+    groups: list[Group]
+    unresolved: list[str]
+    ambiguous: list[dict[str, Any]]
+    conflicts: list[dict[str, Any]]
+
+    @property
+    def lines(self) -> list[Chosen]:
+        return [c for group in self.groups for c in group.chosen]
+
+
+def _basket(st: ThreadState, catalog: Catalog, market: str, discount: int) -> Basket:
+    ctx = PriceCtx(discount, dict(st.cost_overrides_m2),
                    {sku: f["locked_unit_price_cents"].value for sku, f in st.locks.items()
-                    if "locked_unit_price_cents" in f})
-
+                    if "locked_unit_price_cents" in f}, set(st.locks))
     groups: list[Group] = []
     unresolved: list[str] = []
     ambiguous: list[dict[str, Any]] = []
     class_need: dict[str, Decimal] = {}
+    # Combine compatible demands before applying tiers or rounding packs. Each
+    # source contributes its own waste. Explicit counts stay in their own unit.
+    demands: dict[tuple[str, tuple[str, ...]], Demand] = {}
     for it in st.items:
         m = it.mention
         status, members = resolve(m, catalog, market)
@@ -174,27 +192,28 @@ def solve_thread(thread: dict[str, Any], catalog: Catalog, fixtures: dict[str, A
         if status == "UNRESOLVED":
             unresolved.append(label)
             continue
-        if status == "AMBIGUOUS":
+        if status == "AMBIGUOUS" or (m.unit == "pcs" and
+                                     (len(members) > 1 or m.qty != m.qty.to_integral_value())):
             ambiguous.append({"mention": label, "candidates": [
                 {"sku_id": p.sku, "name": p.name, "list_cents": p.pack_list_cents} for p in members]})
             continue
-        if m.unit == "pcs":  # explicit pack/piece count is fixed
-            p = members[0]
-            if len(members) > 1 or m.qty != m.qty.to_integral_value():
-                ambiguous.append({"mention": label, "candidates": [{"sku_id": q.sku} for q in members]})
-                continue
-            n = int(m.qty)
+        key = m.unit, tuple(p.sku for p in members)
+        qty = m.qty if m.unit == "pcs" else m.qty * (10000 + m.waste_bps) / 10000
+        demands.setdefault(key, Demand(label, members)).qty += qty
+
+    for (unit, skus), demand in demands.items():
+        members, label, qty = demand.members, demand.label, demand.qty
+        if unit == "pcs":
+            p, n = members[0], int(qty)
             net, cost, flags = price_unit(p, n, ctx)
             chosen = [Chosen(p, n, net, cost, flags)]
             basis_area = p.coverage * n
             groups.append(Group("ITEM", label, [p.sku], None, chosen))
         else:
-            need = m.qty * (10000 + m.waste_bps) / 10000  # required_qty_with_waste
-            chosen = knapsack(members, need, ctx)
-            basis_area = need
-            groups.append(Group("ITEM", label, [p.sku for p in members], need, chosen))
-        rule_owner = members[0]
-        for nd in rule_owner.needs:  # coupled consumption from the requirement, not pack coverage
+            chosen = knapsack(members, qty, ctx)
+            basis_area = qty
+            groups.append(Group("ITEM", label, list(skus), qty, chosen))
+        for nd in members[0].needs:
             basis = Decimal(sum(c.packs for c in chosen)) if nd.basis == "BOARD" else basis_area
             class_need[nd.cls] = class_need.get(nd.cls, Decimal(0)) + nd.rate * basis
     for cls, need in class_need.items():
@@ -204,37 +223,58 @@ def solve_thread(thread: dict[str, Any], catalog: Catalog, fixtures: dict[str, A
             continue
         groups.append(Group("COUPLED", cls, [p.sku for p in members], need, knapsack(members, need, ctx)))
 
-    lines = [c for g in groups for c in g.chosen]
-    rate = vat_rate_bps(thread)
-    subtotal = sum(c.line_net for c in lines)
-    vat = rhu(Decimal(subtotal) * rate / 10000)
-    deposit = sum(f["locked_deposit_cents"].value for sku, f in st.locks.items()
-                  if "locked_deposit_cents" in f and any(c.product.sku == sku for c in lines))
+    conflicts = []
+    for group in groups:
+        for c in group.chosen:
+            sku = c.product.sku
+            if sku in ctx.locked_prices_m2 and not margin_ok(c.unit_net, c.unit_cost):
+                cost_m2 = ctx.cost_overrides_m2.get(sku, c.product.cost_raw_cents)
+                conflicts.append({"sku_id": sku, "locked_m2": ctx.locked_prices_m2[sku],
+                                  "cost_m2": cost_m2, "min_m2": min_floor_price(cost_m2)})
+    return Basket(groups, unresolved, ambiguous, conflicts)
 
+
+def solve_thread(thread: dict[str, Any], catalog: Catalog, fixtures: dict[str, Any]) -> dict[str, Any]:
+    market = thread["market"]
+
+    def same_product(query: str, m: Mention) -> bool:
+        a = {p.sku for p in match_products(catalog, query, market)}
+        _, b = resolve(m, catalog, market)
+        return bool(a & {p.sku for p in b})
+
+    discount = int(thread.get("contractor_tier_discount_bps", 0))
+
+    def can_checkout(state: ThreadState) -> bool:
+        return not _basket(state, catalog, market, discount).conflicts
+
+    st = reduce_thread(thread, fixtures, same_product, can_checkout)
+    basket = _basket(st, catalog, market, discount)
+    ambiguous, unresolved = basket.ambiguous, basket.unresolved
+    rate = vat_rate_bps(thread)
     # --- outcome -------------------------------------------------------------------
-    action, conflict, facts, message = "QUOTE_READY", None, {}, None
+    action: str = "QUOTE_READY"
+    conflict: str | None = None
+    facts: dict[str, Any] = {}
+    message: str | None = None
     geo = st.geometry
+    geometry_question = ""
     if geo:
         a, b = (Decimal(str(x)) for x in geo["dims_m"])
         stated = Decimal(str(geo["stated_m2"]))
         if abs(a * b - stated) > stated * GEOMETRY_TOLERANCE:
             facts["geometry"] = {"dims_m": [str(a), str(b)], "computed_m2": str(a * b), "stated_m2": str(stated)}
-    lock_conflicts = []
-    for sku, lp in ctx.locked_prices_m2.items():
-        p = catalog.get(sku)
-        if p and not margin_ok(p.pack_cents(lp), unit_cost(p, ctx)):
-            cost_m2 = ctx.cost_overrides_m2.get(sku, p.cost_raw_cents)
-            lock_conflicts.append({"sku_id": sku, "locked_m2": lp, "cost_m2": cost_m2,
-                                   "min_m2": min_floor_price(cost_m2)})
-    if st.extraction_misses:
+            geometry_question = (f"Kurze Rückfrage: {_de_num(a)} m × {_de_num(b)} m ergeben {_de_num(a * b)} m², "
+                                 f"genannt wurden aber ca. {_de_num(stated)} m². Mit welcher Fläche sollen wir rechnen?")
+    if basket.conflicts:
+        # An unsafe lock needs user intervention even before a checkout attempt.
+        action = "CHECKOUT_BLOCKED" if st.checkout_blocked else "CLARIFICATION_REQUIRED"
+        conflict, facts["lock_conflicts"] = "LOCKED_PRICE_MARGIN_CONFLICT", basket.conflicts
+        message = "Locked price below the 18.00% margin floor. Please confirm a new price before checkout."
+    elif st.extraction_misses:
         action, facts["extraction_misses"] = "CLARIFICATION_REQUIRED", st.extraction_misses
         message = "Ich habe die letzte Nachricht nicht sicher verstanden — kannst du Menge und Produkt bestätigen?"
-    elif "geometry" in facts:
-        g = facts["geometry"]
+    elif geometry_question:
         action = "CLARIFICATION_REQUIRED"
-        message = (f"Kurze Rückfrage: {_de_num(a)} m × {_de_num(b)} m ergeben {_de_num(a * b)} m², "
-                   f"genannt wurden aber ca. {_de_num(stated)} m². Mit welcher Fläche sollen wir rechnen?")
-        del g
     elif ambiguous:
         action, facts["ambiguous"] = "CLARIFICATION_REQUIRED", ambiguous
         opts = "; ".join(f"{c['name']} ({c['sku_id']})" for amb in ambiguous for c in amb["candidates"] if "name" in c)
@@ -243,21 +283,40 @@ def solve_thread(thread: dict[str, Any], catalog: Catalog, fixtures: dict[str, A
         action, facts["unresolved"] = "PARTIAL_ABSTENTION", unresolved
         message = ("Not in the active merchant catalog: " + "; ".join(unresolved)
                    + ". Flag them as non-binding special-order inquiries without a price?")
-    elif st.checkout_attempted and lock_conflicts:
-        action, conflict, facts["lock_conflicts"] = "CHECKOUT_BLOCKED", "LOCKED_PRICE_MARGIN_CONFLICT", lock_conflicts
-        message = "Checkout blocked: locked price below the 18.00% margin floor after a cost change."
     elif st.csv_export:
         action = "CSV_EXPORT_READY"
 
+    if geometry_question:
+        message = f"{message} {geometry_question}" if message else geometry_question
+
+    # Publish only chargeable outcomes. The unresolved geometry draft is private.
+    billable = action in {"QUOTE_READY", "CSV_EXPORT_READY", "PARTIAL_ABSTENTION"}
+    groups = basket.groups if billable else []
+    lines = basket.lines if billable else []
+    subtotal = sum(c.line_net for c in lines)
+    vat = rhu(Decimal(subtotal) * rate / 10000)
+    deposit = sum(f["locked_deposit_cents"].value for sku, f in st.locks.items()
+                  if "locked_deposit_cents" in f and any(c.product.sku == sku for c in lines))
+
     export = None
-    if st.csv_export:
+    if action == "CSV_EXPORT_READY":
         buf = io.StringIO()
         w = csv.writer(buf, delimiter=";", lineterminator="\n")
         for c in lines:
-            w.writerow([c.product.sku, csv_safe(c.product.name), c.packs,
+            w.writerow([csv_safe(c.product.sku), csv_safe(c.product.name), c.packs,
                         _fmt(c.unit_net, market), _fmt(c.line_net, market)])
         export = buf.getvalue().rstrip("\n")
 
+    # Give the judge the amended demand and pack sizes, without the expected answer.
+    changed = {p.sku for it in st.items if it.quantity_updated
+               for p in resolve(it.mention, catalog, market)[1]}
+    if changed and billable:
+        facts["quantity_updates"] = [
+            {"required": str(group.need) if group.need is not None else str(sum(c.packs for c in group.chosen)),
+             "sizes": {sku: str(cat_item.coverage) if group.need is not None else "1"
+                       for sku in group.members if (cat_item := catalog.get(sku)) is not None}}
+            for group in groups if group.kind == "ITEM" and changed.intersection(group.members)
+        ]
     removed_skus = sorted({p.sku for q in st.removed for p in match_products(catalog, q, market)})
     return {
         "thread_id": thread["thread_id"],

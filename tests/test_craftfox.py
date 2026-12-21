@@ -11,9 +11,8 @@ import pytest
 
 import run_eval
 from craftfox import mutations as mut
-from craftfox.catalog import Catalog, csv_safe, load_catalog
+from craftfox.catalog import csv_safe
 from craftfox.evaluator import evaluate
-from craftfox.extraction import load_fixtures
 from craftfox.judge import Judge, SchemaError, validate
 from craftfox.money import parse_locale_number, to_cents
 from craftfox.solver import PriceCtx, knapsack, margin_ok, min_floor_price, solve_thread
@@ -23,26 +22,6 @@ DATA = Path(__file__).resolve().parents[1] / "data"
 
 def _load(name: str) -> Any:
     return json.loads((DATA / name).read_text(encoding="utf-8"), parse_float=Decimal)
-
-
-@pytest.fixture(scope="module")
-def cat() -> Catalog:
-    return load_catalog(DATA / "merchant_catalog_hostile.csv")
-
-
-@pytest.fixture(scope="module")
-def fx() -> dict[str, Any]:
-    return load_fixtures(DATA / "extraction_fixtures.json")
-
-
-@pytest.fixture(scope="module")
-def threads() -> dict[str, dict[str, Any]]:
-    return {t["thread_id"]: t for t in _load("whatsapp_event_streams.json")}
-
-
-@pytest.fixture(scope="module")
-def golds(threads, cat, fx) -> dict[str, dict[str, Any]]:
-    return {k: solve_thread(t, cat, fx) for k, t in threads.items()}
 
 
 def lines(g: dict[str, Any]) -> dict[str, tuple[int, int]]:
@@ -284,11 +263,32 @@ def test_live_path_with_fake_transport_and_fallback(threads, golds, cat):
     j = Judge(live=True, transport=lambda p: {"content": [{"text": json.dumps(good)}],
                                               "usage": {"input_tokens": 900, "output_tokens": 60}})
     r = evaluate(tr, threads, golds, cat, j)
-    assert r["layer2"]["path"] == "live" and r["layer2"]["tokens_in"] == 900 and r["verdict"] == "PASS"
+    assert r["telemetry"]["served"] == "live" and r["telemetry"]["tokens_in"] == 900 and r["verdict"] == "PASS"
+    assert r["layer2"]["source"] == "llm"
     j_bad = Judge(live=True, transport=lambda p: {"content": [{"text": "not json"}]})
-    assert evaluate(tr, threads, golds, cat, j_bad)["layer2"]["path"] == "fallback"
-    r2 = evaluate(tr, threads, golds, cat, j)  # same input -> replay, no new tokens
-    assert r2["layer2"]["path"] == "replay" and r2["layer2"]["tokens_in"] == 0
+    bad = evaluate(tr, threads, golds, cat, j_bad)
+    assert bad["telemetry"]["served"] == "fallback" and bad["layer2"]["source"] == "deterministic_rubric"
+    r2 = evaluate(tr, threads, golds, cat, j)  # same input -> replay, no new tokens, same source
+    assert r2["telemetry"]["served"] == "replay" and r2["telemetry"]["tokens_in"] == 0
+    assert r2["layer2"] == r["layer2"]
+
+
+def test_artifacts_are_reproducible(tmp_path, monkeypatch):
+    """Clean run vs warm-cache run produce byte-identical verdict and solution artifacts."""
+    monkeypatch.setattr(run_eval, "ART", tmp_path)
+    assert run_eval.main([]) == 0
+    first = {n: (tmp_path / n).read_bytes() for n in ("solved_threads.json", "trace_verdicts.json", "mutation_report.md")}
+    assert run_eval.main([]) == 0  # second run replays from the cache
+    assert {n: (tmp_path / n).read_bytes() for n in first} == first
+    totals = json.loads((tmp_path / "run_stats.json").read_text(encoding="utf-8"))["judge_totals"]
+    assert totals["replay"] + totals["fallback"] + totals["live"] == 18 + 30  # traces + 15 baselines + 15 mutants
+
+
+def test_self_test_mode_writes_run_stats(tmp_path, monkeypatch):
+    monkeypatch.setattr(run_eval, "ART", tmp_path)
+    assert run_eval.main(["--self-test-mutations"]) == 0
+    stats = json.loads((tmp_path / "run_stats.json").read_text(encoding="utf-8"))
+    assert stats["mode"] == "self-test-mutations" and sum(stats["judge_totals"][k] for k in ("replay", "fallback", "live")) == 30
 
 
 # --- mutation harness -----------------------------------------------------------------------------
@@ -311,3 +311,32 @@ def test_cli_exit_code_on_survivor(monkeypatch, tmp_path):
     monkeypatch.setattr(mut, "MUTATIONS", broken)
     monkeypatch.setattr(run_eval, "ART", tmp_path)  # never overwrite the real artifacts
     assert run_eval.main(["--self-test-mutations", "--no-cache"]) == 1
+
+
+# --- regressions from PR #1 review --------------------------------------------------------------
+
+def _th08(golds: dict[str, Any]) -> dict[str, Any]:
+    return mut.project(golds["TH-08-REVERSE-CHARGE-TRAP-MATERIAL-ONLY"], "X")
+
+
+def test_quote_without_subtotal_still_checks_totals_and_tax(threads, golds, cat):
+    t = _th08(golds)
+    del t["subtotal_net_cents"]
+    t.update(vat_rate_bps=0, vat_cents=0, gross_cents=1)
+    r = evaluate(t, threads, golds, cat, Judge())
+    assert r["verdict"] == "FAIL" and "MISSING_TOTALS" in r["all_failure_codes"]
+    assert "ILLEGAL_REVERSE_CHARGE" in r["all_failure_codes"]
+
+
+def test_explicit_count_price_is_verified(threads, golds, cat):
+    t = _th08(golds)
+    t["lines"][0]["unit_net_cents"] = 3690
+    r = evaluate(mut.retotal(t), threads, golds, cat, Judge())
+    assert r["verdict"] == "FAIL" and "PRICE_MISMATCH" in r["all_failure_codes"]
+
+
+def test_duplicate_sku_lines_are_aggregated(threads, golds, cat):
+    t = _th08(golds)
+    t["lines"].append(copy.deepcopy(t["lines"][0]))
+    r = evaluate(mut.retotal(t), threads, golds, cat, Judge())
+    assert r["verdict"] == "FAIL" and "QUANTITY_MISMATCH" in r["all_failure_codes"]

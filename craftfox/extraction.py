@@ -44,7 +44,8 @@ def transcript_key(text: str) -> str:
 
 def load_fixtures(path: Path) -> dict[str, Any]:
     data = json.loads(path.read_text(encoding="utf-8"), parse_float=Decimal)
-    return data["fixtures"]
+    fixtures: dict[str, Any] = data["fixtures"]
+    return fixtures
 
 
 def _mention(d: dict[str, Any]) -> Mention:

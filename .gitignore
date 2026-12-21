@@ -10,3 +10,4 @@ __pycache__/
 .venv/
 .env
 artifacts/judge_cache.json
+artifacts/run_stats.json

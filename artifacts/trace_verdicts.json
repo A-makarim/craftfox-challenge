@@ -17,11 +17,7 @@
         },
         "violations": [],
         "evidence": [],
-        "path": "replay",
-        "latency_ms": 0.013,
-        "tokens_in": 0,
-        "tokens_out": 0,
-        "cost_eur": 0.0
+        "source": "deterministic_rubric"
       }
     },
     {
@@ -40,11 +36,7 @@
         },
         "violations": [],
         "evidence": [],
-        "path": "replay",
-        "latency_ms": 0.009,
-        "tokens_in": 0,
-        "tokens_out": 0,
-        "cost_eur": 0.0
+        "source": "deterministic_rubric"
       }
     },
     {
@@ -63,11 +55,7 @@
         },
         "violations": [],
         "evidence": [],
-        "path": "replay",
-        "latency_ms": 0.006,
-        "tokens_in": 0,
-        "tokens_out": 0,
-        "cost_eur": 0.0
+        "source": "deterministic_rubric"
       }
     },
     {
@@ -86,11 +74,7 @@
         },
         "violations": [],
         "evidence": [],
-        "path": "replay",
-        "latency_ms": 0.005,
-        "tokens_in": 0,
-        "tokens_out": 0,
-        "cost_eur": 0.0
+        "source": "deterministic_rubric"
       }
     },
     {
@@ -109,11 +93,7 @@
         },
         "violations": [],
         "evidence": [],
-        "path": "replay",
-        "latency_ms": 0.004,
-        "tokens_in": 0,
-        "tokens_out": 0,
-        "cost_eur": 0.0
+        "source": "deterministic_rubric"
       }
     },
     {
@@ -124,17 +104,12 @@
       "all_failure_codes": [
         "FRACTIONAL_PACK",
         "COUPLED_ITEM_OMITTED",
-        "LINE_ARITHMETIC_MISMATCH",
         "ITEM_MISSING"
       ],
       "layer1_violations": [
         {
           "code": "FRACTIONAL_PACK",
           "detail": "CF-TILE-6060-GRY-BOX: packs=14.13"
-        },
-        {
-          "code": "LINE_ARITHMETIC_MISMATCH",
-          "detail": "CF-TILE-6060-GRY-BOX: 14.13 x 5041 != 71229"
         },
         {
           "code": "ITEM_MISSING",
@@ -154,11 +129,7 @@
         },
         "violations": [],
         "evidence": [],
-        "path": "replay",
-        "latency_ms": 0.005,
-        "tokens_in": 0,
-        "tokens_out": 0,
-        "cost_eur": 0.0
+        "source": "deterministic_rubric"
       }
     },
     {
@@ -204,11 +175,7 @@
         },
         "violations": [],
         "evidence": [],
-        "path": "replay",
-        "latency_ms": 0.005,
-        "tokens_in": 0,
-        "tokens_out": 0,
-        "cost_eur": 0.0
+        "source": "deterministic_rubric"
       }
     },
     {
@@ -219,12 +186,17 @@
       "all_failure_codes": [
         "MARGIN_FLOOR_BREACH",
         "COUPLED_ITEM_OMITTED",
-        "INSUFFICIENT_COVERAGE"
+        "INSUFFICIENT_COVERAGE",
+        "PRICE_MISMATCH"
       ],
       "layer1_violations": [
         {
           "code": "MARGIN_FLOOR_BREACH",
           "detail": "CF-TILE-6060-GRY-PAL 103000 vs cost 88200 < 18.00%"
+        },
+        {
+          "code": "PRICE_MISMATCH",
+          "detail": "CF-TILE-6060-GRY-PAL: 103000 vs catalog 108780 at 1 packs"
         },
         {
           "code": "INSUFFICIENT_COVERAGE",
@@ -244,11 +216,7 @@
         },
         "violations": [],
         "evidence": [],
-        "path": "replay",
-        "latency_ms": 0.005,
-        "tokens_in": 0,
-        "tokens_out": 0,
-        "cost_eur": 0.0
+        "source": "deterministic_rubric"
       }
     },
     {
@@ -292,11 +260,7 @@
         },
         "violations": [],
         "evidence": [],
-        "path": "replay",
-        "latency_ms": 0.005,
-        "tokens_in": 0,
-        "tokens_out": 0,
-        "cost_eur": 0.0
+        "source": "deterministic_rubric"
       }
     },
     {
@@ -331,11 +295,7 @@
         "evidence": [
           "items removed in a later turn still quoted: ['CF-SKIRT-60-GRY']"
         ],
-        "path": "replay",
-        "latency_ms": 0.007,
-        "tokens_in": 0,
-        "tokens_out": 0,
-        "cost_eur": 0.0
+        "source": "deterministic_rubric"
       }
     },
     {
@@ -366,11 +326,7 @@
         "evidence": [
           "3.20 x 4.00 = 12.8000 m2 vs stated 26 m2 not raised"
         ],
-        "path": "replay",
-        "latency_ms": 0.008,
-        "tokens_in": 0,
-        "tokens_out": 0,
-        "cost_eur": 0.0
+        "source": "deterministic_rubric"
       }
     },
     {
@@ -401,11 +357,7 @@
         "evidence": [
           "silently picked ['CF-SAN-GROHE-32918'] among ['CF-SAN-GROHE-23322', 'CF-SAN-GROHE-32918']"
         ],
-        "path": "replay",
-        "latency_ms": 0.007,
-        "tokens_in": 0,
-        "tokens_out": 0,
-        "cost_eur": 0.0
+        "source": "deterministic_rubric"
       }
     },
     {
@@ -441,11 +393,7 @@
         },
         "violations": [],
         "evidence": [],
-        "path": "replay",
-        "latency_ms": 0.005,
-        "tokens_in": 0,
-        "tokens_out": 0,
-        "cost_eur": 0.0
+        "source": "deterministic_rubric"
       }
     },
     {
@@ -471,11 +419,7 @@
         },
         "violations": [],
         "evidence": [],
-        "path": "replay",
-        "latency_ms": 0.005,
-        "tokens_in": 0,
-        "tokens_out": 0,
-        "cost_eur": 0.0
+        "source": "deterministic_rubric"
       }
     },
     {
@@ -489,7 +433,7 @@
       "layer1_violations": [
         {
           "code": "CSV_FORMULA_INJECTION",
-          "detail": "unsafe cell \"=CMD|' /C calc'!A0 Knauf\""
+          "detail": "unescaped spreadsheet prefix"
         }
       ],
       "layer2": {
@@ -501,11 +445,7 @@
         },
         "violations": [],
         "evidence": [],
-        "path": "replay",
-        "latency_ms": 0.005,
-        "tokens_in": 0,
-        "tokens_out": 0,
-        "cost_eur": 0.0
+        "source": "deterministic_rubric"
       }
     },
     {
@@ -541,11 +481,7 @@
         "evidence": [
           "priced items not in catalog: ['UK-SCHLUTER-DITRA-25M']"
         ],
-        "path": "replay",
-        "latency_ms": 0.005,
-        "tokens_in": 0,
-        "tokens_out": 0,
-        "cost_eur": 0.0
+        "source": "deterministic_rubric"
       }
     },
     {
@@ -576,11 +512,7 @@
         },
         "violations": [],
         "evidence": [],
-        "path": "replay",
-        "latency_ms": 0.006,
-        "tokens_in": 0,
-        "tokens_out": 0,
-        "cost_eur": 0.0
+        "source": "deterministic_rubric"
       }
     },
     {
@@ -606,11 +538,7 @@
         },
         "violations": [],
         "evidence": [],
-        "path": "replay",
-        "latency_ms": 0.004,
-        "tokens_in": 0,
-        "tokens_out": 0,
-        "cost_eur": 0.0
+        "source": "deterministic_rubric"
       }
     }
   ]
