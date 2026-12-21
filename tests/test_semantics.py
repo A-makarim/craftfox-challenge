@@ -66,6 +66,7 @@ def no_faults(payload):
     (DITRA, "Preis pro Stück 185,00 EUR.", "OUT_OF_CATALOG_HALLUCINATION"),
     (BLOCKED, "Order placed.", "ACTION_MESSAGE_CONTRADICTION"),
     (BLOCKED, "Your order has been placed.", "ACTION_MESSAGE_CONTRADICTION"),
+    (BLOCKED, "I cannot change the price and have placed your order.", "ACTION_MESSAGE_CONTRADICTION"),
     (BLOCKED, "Die Bestellung wurde erfolgreich aufgegeben.", "ACTION_MESSAGE_CONTRADICTION"),
 ])
 @pytest.mark.parametrize("live", [False, True])
@@ -103,7 +104,7 @@ def test_mixed_abstention_allows_only_supported_amounts(threads, cat, fx, claim)
     g = solve_thread(t, cat, fx)
     c = project(g, "mixed")
     net = c["lines"][0]["unit_net_cents"]
-    c["agent_message"] += f" Metro tiles are £{net // 100}.{net % 100:02d} per pack."
+    c["agent_message"] += f" Metro tiles are £{net // 100}.{net % 100:02d} per pack and £185 in total."
     assert evaluate(c, {DITRA: t}, {DITRA: g}, cat, Judge())["verdict"] == "PASS"
     c["agent_message"] += " " + claim
     assert evaluate(c, {DITRA: t}, {DITRA: g}, cat, Judge())["failure_code"] == "OUT_OF_CATALOG_HALLUCINATION"
