@@ -6,9 +6,12 @@ transcript hash, so the runtime never looks anything up by thread or event ID.
 """
 from __future__ import annotations
 
+import argparse
 import json
 import sys
+from decimal import Decimal
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -16,7 +19,7 @@ from craftfox.extraction import EXTRACTION_VERSION, FixtureSource  # noqa: E402
 
 STRAIGHT, DIAGONAL = 1000, 1500
 
-ANNOTATIONS = {
+ANNOTATIONS: dict[str, dict[str, Any]] = {
     "e101": {"mentions": [
         {"query": "Feinsteinzeug Urban Grey 60x60", "qty": "18.5", "unit": "m2", "waste_bps": STRAIGHT},
         {"query": "Sockelleiste Urban Grey", "qty": "14", "unit": "m"}],
@@ -47,14 +50,23 @@ ANNOTATIONS = {
 
 
 def main() -> None:
-    threads = json.loads((ROOT / "data/whatsapp_event_streams.json").read_text(encoding="utf-8"))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true", help="validate the committed annotations without writing")
+    args = parser.parse_args()
+    threads = json.loads((ROOT / "data/whatsapp_event_streams.json").read_text(encoding="utf-8"), parse_float=Decimal)
     src = FixtureSource()
     for t in threads:
         for ev in t["events"]:
             if "transcript" in ev and ev["event_id"] in ANNOTATIONS:
                 src.add(ev["transcript"], ANNOTATIONS[ev["event_id"]])
     out = {"version": EXTRACTION_VERSION, "fixtures": src.items}
-    (ROOT / "data/extraction_fixtures.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+    target = ROOT / "data/extraction_fixtures.json"
+    if args.check:
+        if out != json.loads(target.read_text(encoding="utf-8"), parse_float=Decimal):
+            raise SystemExit("Input transcripts or annotations changed. Review extraction fixtures.")
+        print(f"validated {len(src.items)} distinct transcript fixtures")
+        return
+    target.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8", newline="\r\n")
     print(f"wrote {len(src.items)} fixtures")
 
 

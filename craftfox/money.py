@@ -46,6 +46,8 @@ def parse_locale_number(raw: str, market: str) -> Decimal:
         thousands_like = len(groups) > 2 or len(groups[1]) == 3
         native = "," if market == "DE" else "."
         if len(groups) > 2:
+            if any(len(group) != 3 for group in groups[1:]):
+                raise ValueError(f"malformed grouping: {raw!r}")
             dec = None
         elif sep == native:
             dec = sep

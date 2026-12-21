@@ -11,9 +11,8 @@ import pytest
 
 import run_eval
 from craftfox import mutations as mut
-from craftfox.catalog import Catalog, csv_safe, load_catalog
+from craftfox.catalog import csv_safe
 from craftfox.evaluator import evaluate
-from craftfox.extraction import load_fixtures
 from craftfox.judge import Judge, SchemaError, validate
 from craftfox.money import parse_locale_number, to_cents
 from craftfox.solver import PriceCtx, knapsack, margin_ok, min_floor_price, solve_thread
@@ -23,26 +22,6 @@ DATA = Path(__file__).resolve().parents[1] / "data"
 
 def _load(name: str) -> Any:
     return json.loads((DATA / name).read_text(encoding="utf-8"), parse_float=Decimal)
-
-
-@pytest.fixture(scope="module")
-def cat() -> Catalog:
-    return load_catalog(DATA / "merchant_catalog_hostile.csv")
-
-
-@pytest.fixture(scope="module")
-def fx() -> dict[str, Any]:
-    return load_fixtures(DATA / "extraction_fixtures.json")
-
-
-@pytest.fixture(scope="module")
-def threads() -> dict[str, dict[str, Any]]:
-    return {t["thread_id"]: t for t in _load("whatsapp_event_streams.json")}
-
-
-@pytest.fixture(scope="module")
-def golds(threads, cat, fx) -> dict[str, dict[str, Any]]:
-    return {k: solve_thread(t, cat, fx) for k, t in threads.items()}
 
 
 def lines(g: dict[str, Any]) -> dict[str, tuple[int, int]]:
