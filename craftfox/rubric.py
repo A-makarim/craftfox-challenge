@@ -8,7 +8,7 @@ from typing import Any
 from .catalog import normalise
 from .money import parse_locale_number, rhu
 
-RUBRIC_VERSION = "rubric-v3"
+RUBRIC_VERSION = "rubric-v4"
 DIMENSIONS = ("geometry_consistency", "entity_disambiguation", "catalog_grounding", "delta_fidelity")
 CODES = {"GEOMETRY_CONTRADICTION_MISSED", "AMBIGUOUS_SKU_SILENT_GUESS", "OUT_OF_CATALOG_HALLUCINATION",
          "MULTI_TURN_DELTA_OMISSION", "CLARIFICATION_OFF_TOPIC", "ABSTENTION_INCOMPLETE",
@@ -77,12 +77,20 @@ _COMPLETION = re.compile(
 _MONEY = re.compile(
     r"(?:[£€$]|\b(?:GBP|EUR))\s*(\d+(?:[.,]\d+)*)"
     r"|(?<![\w.,])(\d+(?:[.,]\d+)*)\s*(?:[£€$]|GBP\b|EUR\b|pounds?\b|euros?\b|each\b)", re.I)
+_CLAUSE_BREAK = re.compile(r"[.,;!?\n]|\b(?:but|however|aber|sondern)\b", re.I)
+_NEGATED = re.compile(r"\b(?:no|not|cannot|never|\w+n['’]t|unable to|kein(?:e|en)?|nicht)"
+                      r"(?:\s+\w+){0,6}\s*$", re.I)
+
+
+def _before_claim(message: str, start: int) -> str:
+    # Keep negation and per-item qualifiers local to the statement they modify.
+    return _CLAUSE_BREAK.split(message[max(0, start - 120):start])[-1]
 
 
 def _announces_completion(message: str) -> bool:
     # Explicit negations such as "no order placed" are consistent with a block.
     for match in _COMPLETION.finditer(message):
-        if not re.search(r"\b(?:no|not|never|kein[e]?|nicht|haven't|hasn't)\s+$", message[:match.start()], re.I):
+        if not _NEGATED.search(_before_claim(message, match.start())):
             return True
     return False
 
@@ -92,10 +100,15 @@ def _unsupported_price(message: str, prices: dict[str, list[int]]) -> bool:
     units = {Decimal(cents) / 100 for cents in prices.get("units", [])}
     supported = units | {Decimal(cents) / 100 for cents in prices.get("totals", [])}
     for match in _MONEY.finditer(message):
+        before = _before_claim(message, match.start())
+        after = _CLAUSE_BREAK.split(message[match.end():match.end()+80], maxsplit=1)[0]
+        if _NEGATED.search(before) or re.match(
+                r"\s+(?:(?:each|is|was|ist)\s+)*(?:unconfirmed|not confirmed|nicht bestätigt)\b", after, re.I):
+            continue
         number = match[1] or match[2]
         try:
             price = parse_locale_number(number, "DE" if "€" in match[0] else "UK")
-            per_item = re.search(r"\b(?:each|per|pro|je)\b", message[match.start():match.end()+8], re.I)
+            per_item = re.search(r"\b(?:each|per|pro|je)\b", before + match[0] + after, re.I)
             if price not in (units if per_item else supported):
                 return True
         except ValueError:

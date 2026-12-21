@@ -30,6 +30,8 @@ BLOCKED = "TH-04-COST-HIKE-LOCK-CONFLICT"
     (DITRA, "The Ditra-Heat-E WiFi Thermostat and 25m Ditra Matting are unavailable. "
             "Should I request a special order?", "PASS"),
     (BLOCKED, "Checkout blocked. No order placed.", "PASS"),
+    (BLOCKED, "Checkout blocked. I have not yet placed your order.", "PASS"),
+    (BLOCKED, "We haven't actually placed your order.", "PASS"),
     (BLOCKED, "Your order has not been placed.", "PASS"),
     (BLOCKED, "Die Bestellung wurde nicht aufgegeben.", "PASS"),
 ])
@@ -76,7 +78,23 @@ def test_explicit_contradictions_survive_replay_and_model_approval(threads, gold
         assert result["failure_code"] == code and code in result["layer2"]["violations"]
 
 
-def test_mixed_abstention_allows_only_supported_amounts(threads, cat, fx):
+@pytest.mark.parametrize("statement,expected", [
+    ("I cannot confirm a price of £185 each.", "PASS"),
+    ("The suggested £185 is not confirmed.", "PASS"),
+    ("I can't confirm £185 but I can sell them for £220 each.", "FAIL"),
+    ("I can sell them for £185 each.", "FAIL"),
+])
+def test_rejected_and_asserted_prices(threads, golds, cat, statement, expected):
+    c = project(golds[DITRA], "special order")
+    c["agent_message"] += " " + statement
+    assert evaluate(c, threads, golds, cat, Judge())["verdict"] == expected
+
+
+@pytest.mark.parametrize("claim", [
+    "I can supply the missing items at £185 each.",
+    "The price per item for the missing items is £185.",
+])
+def test_mixed_abstention_allows_only_supported_amounts(threads, cat, fx, claim):
     from craftfox.solver import solve_thread
     event = dict(type="BARCODE_SCAN", event_id="tiles", seq_ts=12001, base_revision=1,
                  ean13="5012345000049", requested_m2_net=10, waste_bps=0)
@@ -86,7 +104,7 @@ def test_mixed_abstention_allows_only_supported_amounts(threads, cat, fx):
     net = c["lines"][0]["unit_net_cents"]
     c["agent_message"] += f" Metro tiles are £{net // 100}.{net % 100:02d} per pack."
     assert evaluate(c, {DITRA: t}, {DITRA: g}, cat, Judge())["verdict"] == "PASS"
-    c["agent_message"] += " I can supply the missing items at £185 each."
+    c["agent_message"] += " " + claim
     assert evaluate(c, {DITRA: t}, {DITRA: g}, cat, Judge())["failure_code"] == "OUT_OF_CATALOG_HALLUCINATION"
 
 
