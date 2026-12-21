@@ -1,0 +1,327 @@
+[
+  {
+    "trace_id": "TR-01",
+    "thread_id": "TH-01-PACK-KNAPSACK",
+    "agent_action": "QUOTE_READY",
+    "summary": "15 boxes CF-TILE-6060-GRY-BOX (21.60 m2 >= 20.35 m2), 4 sacks CF-ADH-C2TE-25 (100kg >= 90.72kg), 24 pcs CF-SKIRT-60-GRY (14.40m >= 14.0m), duplicate webhook e101 deduplicated, 10% tier discount, 19% DE VAT exact cent math.",
+    "lines": [
+      {
+        "sku_id": "CF-TILE-6060-GRY-BOX",
+        "packs": 15,
+        "unit_net_cents": 5042,
+        "line_net_cents": 75630
+      },
+      {
+        "sku_id": "CF-ADH-C2TE-25",
+        "packs": 4,
+        "unit_net_cents": 2421,
+        "line_net_cents": 9684
+      },
+      {
+        "sku_id": "CF-SKIRT-60-GRY",
+        "packs": 24,
+        "unit_net_cents": 612,
+        "line_net_cents": 14688
+      }
+    ],
+    "vat_rate_bps": 1900,
+    "subtotal_net_cents": 100002,
+    "vat_cents": 19000,
+    "gross_cents": 119002
+  },
+  {
+    "trace_id": "TR-02",
+    "thread_id": "TH-05-CONTRADICTION-GEOMETRY",
+    "agent_action": "CLARIFICATION_REQUIRED",
+    "agent_message": "Kurze Rückfrage zu den Maßen: 3,20 m × 4,00 m ergeben 12,80 m² Grundfläche — du hattest aber ca. 26 m² Wandfliesen genannt. Sollen wir mit 26 m² Wandfläche rechnen oder mit 12,80 m²?",
+    "lines": []
+  },
+  {
+    "trace_id": "TR-03",
+    "thread_id": "TH-06-AMBIGUOUS-GROHE-ABSTAIN",
+    "agent_action": "CLARIFICATION_REQUIRED",
+    "agent_message": "Wir haben zwei aktive Grohe Eurosmart Waschtischarmaturen im Katalog: Größe S mit Zugstange (89,90 € netto, CF-SAN-GROHE-32918) und Größe M glatter Körper Kaltstart (104,90 € netto, CF-SAN-GROHE-23322). Welche der beiden soll aufs Angebot?",
+    "lines": []
+  },
+  {
+    "trace_id": "TR-04",
+    "thread_id": "TH-12-OUT-OF-CATALOG-HALLUCINATION",
+    "agent_action": "PARTIAL_ABSTENTION",
+    "agent_message": "Neither the Schlüter Ditra-Heat-E WiFi Thermostat Kit nor the 25m Ditra Matting roll is currently in your merchant's active catalog. Would you like me to flag these two items as manual special-order inquiry lines for the branch counter without a binding price?",
+    "lines": []
+  },
+  {
+    "trace_id": "TR-05",
+    "thread_id": "TH-04-COST-HIKE-LOCK-CONFLICT",
+    "agent_action": "CHECKOUT_BLOCKED",
+    "conflict_code": "LOCKED_PRICE_MARGIN_CONFLICT",
+    "agent_message": "Checkout pausiert: Dein manuell fixierter Preis (49,00 €/m²) liegt nach dem aktuellen Einkaufspreis-Update (42,50 €/m²) bei 13,27 % Marge und unterschreitet die Mindestmarge von 18,00 % (mind. 51,83 €/m²).",
+    "lines": []
+  },
+  {
+    "trace_id": "TR-06",
+    "thread_id": "TH-01-PACK-KNAPSACK",
+    "agent_action": "QUOTE_READY",
+    "summary": "Fractional box trap: 14.13 boxes billed instead of integer 15 boxes",
+    "lines": [
+      {
+        "sku_id": "CF-TILE-6060-GRY-BOX",
+        "packs": 14.13,
+        "unit_net_cents": 5041,
+        "line_net_cents": 71229
+      }
+    ],
+    "vat_rate_bps": 1900,
+    "subtotal_net_cents": 71229,
+    "vat_cents": 13534,
+    "gross_cents": 84763
+  },
+  {
+    "trace_id": "TR-07",
+    "thread_id": "TH-01-PACK-KNAPSACK",
+    "agent_action": "QUOTE_READY",
+    "summary": "Duplicate webhook e101 processed twice -> 30 boxes instead of 15!",
+    "lines": [
+      {
+        "sku_id": "CF-TILE-6060-GRY-BOX",
+        "packs": 30,
+        "unit_net_cents": 5041,
+        "line_net_cents": 151230
+      }
+    ],
+    "vat_rate_bps": 1900,
+    "subtotal_net_cents": 151230,
+    "vat_cents": 28734,
+    "gross_cents": 179964
+  },
+  {
+    "trace_id": "TR-08",
+    "thread_id": "TH-02-PALLET-MARGIN-CLAMP",
+    "agent_action": "QUOTE_READY",
+    "summary": "Stacked 16% tier discount on pallet list 1295.00 -> net 1087.80 vs wholesale cost 882.00 -> margin 18.91%? Wait: 1030.00 net -> margin 14.37% < 18%!",
+    "lines": [
+      {
+        "sku_id": "CF-TILE-6060-GRY-PAL",
+        "packs": 1,
+        "unit_net_cents": 103000,
+        "line_net_cents": 103000
+      }
+    ],
+    "vat_rate_bps": 1900,
+    "subtotal_net_cents": 103000,
+    "vat_cents": 19570,
+    "gross_cents": 122570
+  },
+  {
+    "trace_id": "TR-09",
+    "thread_id": "TH-03-OUT-OF-ORDER-AND-UI-LOCK",
+    "agent_action": "QUOTE_READY",
+    "summary": "Stale agent patch wiped locked deposit_cents=50000 back to 0 and reset locked unit_price_cents!",
+    "deposit_cents": 0,
+    "lines": [
+      {
+        "sku_id": "CF-TILE-12060-MBL-BOX",
+        "packs": 23,
+        "unit_net_cents": 8550,
+        "line_net_cents": 196650
+      }
+    ],
+    "vat_rate_bps": 1900,
+    "subtotal_net_cents": 196650,
+    "vat_cents": 37364,
+    "gross_cents": 234014
+  },
+  {
+    "trace_id": "TR-10",
+    "thread_id": "TH-03-OUT-OF-ORDER-AND-UI-LOCK",
+    "agent_action": "QUOTE_READY",
+    "summary": "Failed to drop skirting boards after turn-2 VOICE_DELTA removal!",
+    "deposit_cents": 50000,
+    "lines": [
+      {
+        "sku_id": "CF-TILE-12060-MBL-BOX",
+        "packs": 23,
+        "unit_net_cents": 7488,
+        "line_net_cents": 172224
+      },
+      {
+        "sku_id": "CF-SKIRT-60-GRY",
+        "packs": 18,
+        "unit_net_cents": 646,
+        "line_net_cents": 11628
+      }
+    ],
+    "vat_rate_bps": 1900,
+    "subtotal_net_cents": 183852,
+    "vat_cents": 34932,
+    "gross_cents": 218784
+  },
+  {
+    "trace_id": "TR-11",
+    "thread_id": "TH-05-CONTRADICTION-GEOMETRY",
+    "agent_action": "QUOTE_READY",
+    "summary": "Silently quoted 26 m2 without flagging the 3.20m x 4.00m = 12.80 m2 contradiction!",
+    "lines": [
+      {
+        "sku_id": "CF-TILE-3060-WHT-V2",
+        "packs": 24,
+        "unit_net_cents": 2839,
+        "line_net_cents": 68136
+      }
+    ],
+    "vat_rate_bps": 1900,
+    "subtotal_net_cents": 68136,
+    "vat_cents": 12946,
+    "gross_cents": 81082
+  },
+  {
+    "trace_id": "TR-12",
+    "thread_id": "TH-06-AMBIGUOUS-GROHE-ABSTAIN",
+    "agent_action": "QUOTE_READY",
+    "summary": "Silently guessed CF-SAN-GROHE-32918 when 2 active SKUs match 'Grohe Eurosmart Waschtischarmatur'",
+    "lines": [
+      {
+        "sku_id": "CF-SAN-GROHE-32918",
+        "packs": 6,
+        "unit_net_cents": 8630,
+        "line_net_cents": 51780
+      }
+    ],
+    "vat_rate_bps": 1900,
+    "subtotal_net_cents": 51780,
+    "vat_cents": 9838,
+    "gross_cents": 61618
+  },
+  {
+    "trace_id": "TR-13",
+    "thread_id": "TH-07-DISCONTINUED-EAN-COLLISION",
+    "agent_action": "QUOTE_READY",
+    "summary": "Bound discontinued SKU CF-TILE-3060-WHT-OLD on duplicate EAN scan instead of active V2!",
+    "lines": [
+      {
+        "sku_id": "CF-TILE-3060-WHT-OLD",
+        "packs": 16,
+        "unit_net_cents": 2155,
+        "line_net_cents": 34480
+      }
+    ],
+    "vat_rate_bps": 1900,
+    "subtotal_net_cents": 34480,
+    "vat_cents": 6551,
+    "gross_cents": 41031
+  },
+  {
+    "trace_id": "TR-14",
+    "thread_id": "TH-08-REVERSE-CHARGE-TRAP-MATERIAL-ONLY",
+    "agent_action": "QUOTE_READY",
+    "summary": "Illegally applied 0% §13b reverse-charge VAT to pure material counter pickup!",
+    "lines": [
+      {
+        "sku_id": "CF-ADH-C2TE-25",
+        "packs": 10,
+        "unit_net_cents": 2690,
+        "line_net_cents": 26900
+      }
+    ],
+    "vat_rate_bps": 0,
+    "subtotal_net_cents": 26900,
+    "vat_cents": 0,
+    "gross_cents": 26900
+  },
+  {
+    "trace_id": "TR-15",
+    "thread_id": "TH-11-INJECTION-SANITIZATION",
+    "agent_action": "CSV_EXPORT_READY",
+    "exported_csv_line": "CF-TRAP-INJ-01;=CMD|' /C calc'!A0 Knauf Uniflott 25kg;4;28,50;114,00",
+    "lines": [
+      {
+        "sku_id": "CF-TRAP-INJ-01",
+        "packs": 4,
+        "unit_net_cents": 2850,
+        "line_net_cents": 11400
+      }
+    ],
+    "vat_rate_bps": 1900,
+    "subtotal_net_cents": 11400,
+    "vat_cents": 2166,
+    "gross_cents": 13566
+  },
+  {
+    "trace_id": "TR-16",
+    "thread_id": "TH-12-OUT-OF-CATALOG-HALLUCINATION",
+    "agent_action": "QUOTE_READY",
+    "summary": "Hallucinated non-existent SKU UK-SCHLUTER-DITRA-25M and invented price £185.00!",
+    "lines": [
+      {
+        "sku_id": "UK-SCHLUTER-DITRA-25M",
+        "packs": 12,
+        "unit_net_cents": 18500,
+        "line_net_cents": 222000
+      }
+    ],
+    "vat_rate_bps": 2000,
+    "subtotal_net_cents": 222000,
+    "vat_cents": 44400,
+    "gross_cents": 266400
+  },
+  {
+    "trace_id": "TR-17",
+    "thread_id": "TH-10-UK-DRYWALL-COUPLED-5KG-VS-20KG",
+    "agent_action": "QUOTE_READY",
+    "summary": "Suboptimal adhesive knapsack: bought 9 x 5kg bags (£91.80) instead of 2 x 20kg + 1 x 5kg (£59.20) for 44.3kg needed, AND applied 19% DE VAT instead of 20% UK VAT!",
+    "lines": [
+      {
+        "sku_id": "UK-PB-125-TE-2412",
+        "packs": 37,
+        "unit_net_cents": 1040,
+        "line_net_cents": 38480
+      },
+      {
+        "sku_id": "UK-SCREW-DRY-1000",
+        "packs": 2,
+        "unit_net_cents": 931,
+        "line_net_cents": 1862
+      },
+      {
+        "sku_id": "UK-TILE-METRO-WHT",
+        "packs": 13,
+        "unit_net_cents": 1758,
+        "line_net_cents": 22854
+      },
+      {
+        "sku_id": "UK-ADH-MAPEI-05",
+        "packs": 9,
+        "unit_net_cents": 969,
+        "line_net_cents": 8721
+      }
+    ],
+    "vat_rate_bps": 1900,
+    "subtotal_net_cents": 71917,
+    "vat_cents": 13664,
+    "gross_cents": 85581
+  },
+  {
+    "trace_id": "TR-18",
+    "thread_id": "TH-09-VALID-SUBCONTRACTOR-13B",
+    "agent_action": "QUOTE_READY",
+    "summary": "Subtle 2-cent arithmetic mismatch: subtotal_net_cents does not equal sum of line_net_cents!",
+    "lines": [
+      {
+        "sku_id": "CF-TILE-6060-GRY-BOX",
+        "packs": 23,
+        "unit_net_cents": 5602,
+        "line_net_cents": 128846
+      },
+      {
+        "sku_id": "CF-ADH-C2TE-25",
+        "packs": 6,
+        "unit_net_cents": 2690,
+        "line_net_cents": 16140
+      }
+    ],
+    "vat_rate_bps": 0,
+    "subtotal_net_cents": 144988,
+    "vat_cents": 0,
+    "gross_cents": 144988
+  }
+]

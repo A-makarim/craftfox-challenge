@@ -1,0 +1,9 @@
+*.md
+!ARCHITECTURE.md
+!artifacts/mutation_report.md
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+.env
+artifacts/judge_cache.json
