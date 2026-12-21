@@ -332,3 +332,32 @@ def test_cli_exit_code_on_survivor(monkeypatch, tmp_path):
     monkeypatch.setattr(mut, "MUTATIONS", broken)
     monkeypatch.setattr(run_eval, "ART", tmp_path)  # never overwrite the real artifacts
     assert run_eval.main(["--self-test-mutations", "--no-cache"]) == 1
+
+
+# --- regressions from PR #1 review --------------------------------------------------------------
+
+def _th08(golds: dict[str, Any]) -> dict[str, Any]:
+    return mut.project(golds["TH-08-REVERSE-CHARGE-TRAP-MATERIAL-ONLY"], "X")
+
+
+def test_quote_without_subtotal_still_checks_totals_and_tax(threads, golds, cat):
+    t = _th08(golds)
+    del t["subtotal_net_cents"]
+    t.update(vat_rate_bps=0, vat_cents=0, gross_cents=1)
+    r = evaluate(t, threads, golds, cat, Judge())
+    assert r["verdict"] == "FAIL" and "MISSING_TOTALS" in r["all_failure_codes"]
+    assert "ILLEGAL_REVERSE_CHARGE" in r["all_failure_codes"]
+
+
+def test_explicit_count_price_is_verified(threads, golds, cat):
+    t = _th08(golds)
+    t["lines"][0]["unit_net_cents"] = 3690
+    r = evaluate(mut.retotal(t), threads, golds, cat, Judge())
+    assert r["verdict"] == "FAIL" and "PRICE_MISMATCH" in r["all_failure_codes"]
+
+
+def test_duplicate_sku_lines_are_aggregated(threads, golds, cat):
+    t = _th08(golds)
+    t["lines"].append(copy.deepcopy(t["lines"][0]))
+    r = evaluate(mut.retotal(t), threads, golds, cat, Judge())
+    assert r["verdict"] == "FAIL" and "QUANTITY_MISMATCH" in r["all_failure_codes"]
