@@ -7,7 +7,7 @@ import io
 import itertools
 from dataclasses import dataclass, field
 from decimal import Decimal
-from typing import Any
+from typing import Any, Iterator
 
 from .catalog import Catalog, Product, csv_safe, match_products
 from .extraction import Mention
@@ -72,20 +72,37 @@ class Chosen:
         return self.packs * self.unit_net
 
 
-def knapsack(members: list[Product], need: Decimal, ctx: PriceCtx) -> list[Chosen]:
-    """Lowest net-cost integer pack combination covering >= need. Prices are non-linear (tier, clamp,
-    locks), so enumerate. Per SKU search 0..max(ceil(need/coverage), tier_threshold): buying past the
-    need can be cheaper when it unlocks a tier. Ties: less overage, fewer packs, catalog order."""
-    if need <= 0:
-        return []
+def _pack_counts(members: list[Product], need: Decimal, ctx: PriceCtx) -> Iterator[tuple[int, ...]]:
+    """Solve the smallest pack count analytically, retaining original order for ties."""
+    pivot = min(range(len(members)), key=lambda i: members[i].coverage)
+    last = members[pivot]
     # A SKU with a manual price or deposit cannot silently vanish via substitution.
-    ranges = [range(int(p.sku in ctx.pinned_skus or p.sku in ctx.locked_prices_m2),
-                    max(ceil_int(need / p.coverage), p.tier_threshold) + 1) for p in members]
+    floors = [int(p.sku in ctx.pinned_skus or p.sku in ctx.locked_prices_m2) for p in members]
+    ranges = []
+    for i, p in enumerate(members):
+        if i == pivot:
+            continue
+        limit = ceil_int(need / p.coverage)
+        # Beyond full coverage only a new discount tier can improve the cost.
+        extra = (p.tier_threshold,) if p.tier_threshold > limit else ()
+        ranges.append(itertools.chain(range(floors[i], limit + 1), extra))
+    for rest in itertools.product(*ranges):
+        counts = rest[:pivot] + (0,) + rest[pivot:]
+        covered = sum((p.coverage * n for p, n in zip(members, counts)), Decimal(0))
+        minimum = max(floors[pivot], ceil_int((need - covered) / last.coverage))
+        # Cost is linear within each tier. Only the first feasible count in each can win.
+        yield rest[:pivot] + (minimum,) + rest[pivot:]
+        if last.tier_threshold > minimum:
+            yield rest[:pivot] + (last.tier_threshold,) + rest[pivot:]
+
+
+def knapsack(members: list[Product], need: Decimal, ctx: PriceCtx) -> list[Chosen]:
+    """Minimize net cost, then overage, pack count and the original count tuple."""
+    if need <= 0 or not members:
+        return []
     best: tuple[Any, ...] | None = None
     best_combo: list[Chosen] = []
-    for counts in itertools.product(*ranges):
-        if sum(counts) == 0:
-            continue
+    for counts in _pack_counts(members, need, ctx):
         covered = sum((p.coverage * n for p, n in zip(members, counts)), Decimal(0))
         if covered < need:
             continue
@@ -168,6 +185,7 @@ class Basket:
     unresolved: list[str]
     ambiguous: list[dict[str, Any]]
     conflicts: list[dict[str, Any]]
+    unit_mismatches: list[dict[str, str]]
 
     @property
     def lines(self) -> list[Chosen]:
@@ -181,6 +199,7 @@ def _basket(st: ThreadState, catalog: Catalog, market: str, discount: int) -> Ba
     groups: list[Group] = []
     unresolved: list[str] = []
     ambiguous: list[dict[str, Any]] = []
+    unit_mismatches: list[dict[str, str]] = []
     class_need: dict[str, Decimal] = {}
     # Combine compatible demands before applying tiers or rounding packs. Each
     # source contributes its own waste. Explicit counts stay in their own unit.
@@ -196,6 +215,12 @@ def _basket(st: ThreadState, catalog: Catalog, market: str, discount: int) -> Ba
                                      (len(members) > 1 or m.qty != m.qty.to_integral_value())):
             ambiguous.append({"mention": label, "candidates": [
                 {"sku_id": p.sku, "name": p.name, "list_cents": p.pack_list_cents} for p in members]})
+            continue
+        # Validate all pack variants before applying waste or deriving accessories.
+        incompatible = [p for p in members if m.unit != "pcs" and m.unit != p.coverage_unit]
+        if incompatible:
+            unit_mismatches.extend({"sku_id": p.sku, "requested": m.unit,
+                                    "expected": p.coverage_unit or "pcs"} for p in incompatible)
             continue
         key = m.unit, tuple(p.sku for p in members)
         qty = m.qty if m.unit == "pcs" else m.qty * (10000 + m.waste_bps) / 10000
@@ -231,7 +256,7 @@ def _basket(st: ThreadState, catalog: Catalog, market: str, discount: int) -> Ba
                 cost_m2 = ctx.cost_overrides_m2.get(sku, c.product.cost_raw_cents)
                 conflicts.append({"sku_id": sku, "locked_m2": ctx.locked_prices_m2[sku],
                                   "cost_m2": cost_m2, "min_m2": min_floor_price(cost_m2)})
-    return Basket(groups, unresolved, ambiguous, conflicts)
+    return Basket(groups, unresolved, ambiguous, conflicts, unit_mismatches)
 
 
 def solve_thread(thread: dict[str, Any], catalog: Catalog, fixtures: dict[str, Any]) -> dict[str, Any]:
@@ -245,7 +270,8 @@ def solve_thread(thread: dict[str, Any], catalog: Catalog, fixtures: dict[str, A
     discount = int(thread.get("contractor_tier_discount_bps", 0))
 
     def can_checkout(state: ThreadState) -> bool:
-        return not _basket(state, catalog, market, discount).conflicts
+        current = _basket(state, catalog, market, discount)
+        return not (current.conflicts or current.unit_mismatches)
 
     st = reduce_thread(thread, fixtures, same_product, can_checkout)
     basket = _basket(st, catalog, market, discount)
@@ -288,6 +314,13 @@ def solve_thread(thread: dict[str, Any], catalog: Catalog, fixtures: dict[str, A
 
     if geometry_question:
         message = f"{message} {geometry_question}" if message else geometry_question
+    if basket.unit_mismatches:
+        facts["unit_mismatches"] = basket.unit_mismatches
+        if action != "CHECKOUT_BLOCKED":
+            action = "CLARIFICATION_REQUIRED"
+        units = ", ".join(f"{m['sku_id']} ({m['requested']} requested, expected {m['expected']})"
+                          for m in basket.unit_mismatches)
+        message = ((message + " ") if message else "") + f"Please confirm the quantity and unit for {units}."
 
     # Publish only chargeable outcomes. The unresolved geometry draft is private.
     billable = action in {"QUOTE_READY", "CSV_EXPORT_READY", "PARTIAL_ABSTENTION"}
