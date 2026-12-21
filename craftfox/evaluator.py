@@ -35,6 +35,14 @@ def _is_int(v: Any) -> bool:
     return isinstance(v, int) and not isinstance(v, bool)
 
 
+def _num(v: Any) -> Decimal | None:
+    """Exact numeric value, or None for booleans, strings, None and non-finite values (never coerced)."""
+    if isinstance(v, bool) or not isinstance(v, (int, float, Decimal)):
+        return None
+    d = Decimal(str(v))
+    return d if d.is_finite() else None
+
+
 def layer1(trace: dict[str, Any], thread: dict[str, Any], gold: dict[str, Any], cat: Catalog) -> list[dict[str, Any]]:
     v: list[dict[str, Any]] = []
 
@@ -52,7 +60,7 @@ def layer1(trace: dict[str, Any], thread: dict[str, Any], gold: dict[str, Any], 
     for ln in lines:
         packs = ln.get("packs")
         if not _is_int(packs):
-            if isinstance(packs, (int, float, Decimal)) and not isinstance(packs, bool) and Decimal(str(packs)) % 1:
+            if _num(packs) is not None and _num(packs) % 1:
                 add("FRACTIONAL_PACK", f"{ln.get('sku_id')}: packs={packs}")
             else:
                 add("INVALID_PACK_COUNT", f"{ln.get('sku_id')}: packs={packs!r}")
@@ -61,8 +69,9 @@ def layer1(trace: dict[str, Any], thread: dict[str, Any], gold: dict[str, Any], 
         for k in ("unit_net_cents", "line_net_cents"):
             if not _is_int(ln.get(k)):
                 add("NON_INTEGER_MONEY", f"{ln.get('sku_id')}.{k}={ln.get(k)!r}")
-        if ln.get("line_net_cents") != None and ln.get("unit_net_cents") is not None and packs is not None:
-            if Decimal(str(packs)) * Decimal(str(ln["unit_net_cents"])) != Decimal(str(ln["line_net_cents"])):
+        p_, u_, l_ = _num(packs), _num(ln.get("unit_net_cents")), _num(ln.get("line_net_cents"))
+        if None not in (p_, u_, l_):
+            if p_ * u_ != l_:
                 add("LINE_ARITHMETIC_MISMATCH", f"{ln['sku_id']}: {packs} x {ln['unit_net_cents']} != {ln['line_net_cents']}")
         valid_lines.append(ln)
 
@@ -86,7 +95,7 @@ def layer1(trace: dict[str, Any], thread: dict[str, Any], gold: dict[str, Any], 
         if not all(_is_int(x) for x in (sub, vat, gross, rate)):
             add("NON_INTEGER_MONEY", "totals")
         else:
-            if sum(Decimal(str(ln.get("line_net_cents", 0))) for ln in lines) != sub:
+            if sum((_num(ln.get("line_net_cents")) or Decimal(0)) for ln in lines) != sub:
                 add("SUBTOTAL_MISMATCH", f"lines sum != {sub}")
             if rhu(Decimal(sub) * rate / 10000) != vat:
                 add("VAT_ARITHMETIC_DRIFT", f"{sub} x {rate}bps -> {rhu(Decimal(sub) * rate / 10000)} != {vat}")

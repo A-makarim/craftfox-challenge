@@ -17,8 +17,8 @@
         },
         "violations": [],
         "evidence": [],
-        "path": "fallback",
-        "latency_ms": 0.028,
+        "path": "replay",
+        "latency_ms": 0.014,
         "tokens_in": 0,
         "tokens_out": 0,
         "cost_eur": 0.0
@@ -40,8 +40,8 @@
         },
         "violations": [],
         "evidence": [],
-        "path": "fallback",
-        "latency_ms": 0.071,
+        "path": "replay",
+        "latency_ms": 0.01,
         "tokens_in": 0,
         "tokens_out": 0,
         "cost_eur": 0.0
@@ -63,8 +63,8 @@
         },
         "violations": [],
         "evidence": [],
-        "path": "fallback",
-        "latency_ms": 0.08,
+        "path": "replay",
+        "latency_ms": 0.006,
         "tokens_in": 0,
         "tokens_out": 0,
         "cost_eur": 0.0
@@ -86,8 +86,8 @@
         },
         "violations": [],
         "evidence": [],
-        "path": "fallback",
-        "latency_ms": 0.056,
+        "path": "replay",
+        "latency_ms": 0.004,
         "tokens_in": 0,
         "tokens_out": 0,
         "cost_eur": 0.0
@@ -109,8 +109,8 @@
         },
         "violations": [],
         "evidence": [],
-        "path": "fallback",
-        "latency_ms": 0.033,
+        "path": "replay",
+        "latency_ms": 0.004,
         "tokens_in": 0,
         "tokens_out": 0,
         "cost_eur": 0.0
@@ -154,8 +154,8 @@
         },
         "violations": [],
         "evidence": [],
-        "path": "fallback",
-        "latency_ms": 0.152,
+        "path": "replay",
+        "latency_ms": 0.005,
         "tokens_in": 0,
         "tokens_out": 0,
         "cost_eur": 0.0
@@ -204,8 +204,8 @@
         },
         "violations": [],
         "evidence": [],
-        "path": "fallback",
-        "latency_ms": 0.021,
+        "path": "replay",
+        "latency_ms": 0.004,
         "tokens_in": 0,
         "tokens_out": 0,
         "cost_eur": 0.0
@@ -244,8 +244,8 @@
         },
         "violations": [],
         "evidence": [],
-        "path": "fallback",
-        "latency_ms": 0.014,
+        "path": "replay",
+        "latency_ms": 0.005,
         "tokens_in": 0,
         "tokens_out": 0,
         "cost_eur": 0.0
@@ -292,8 +292,8 @@
         },
         "violations": [],
         "evidence": [],
-        "path": "fallback",
-        "latency_ms": 0.014,
+        "path": "replay",
+        "latency_ms": 0.005,
         "tokens_in": 0,
         "tokens_out": 0,
         "cost_eur": 0.0
@@ -331,8 +331,8 @@
         "evidence": [
           "items removed in a later turn still quoted: ['CF-SKIRT-60-GRY']"
         ],
-        "path": "fallback",
-        "latency_ms": 0.017,
+        "path": "replay",
+        "latency_ms": 0.007,
         "tokens_in": 0,
         "tokens_out": 0,
         "cost_eur": 0.0
@@ -366,8 +366,8 @@
         "evidence": [
           "3.20 x 4.00 = 12.8000 m2 vs stated 26 m2 not raised"
         ],
-        "path": "fallback",
-        "latency_ms": 0.014,
+        "path": "replay",
+        "latency_ms": 0.005,
         "tokens_in": 0,
         "tokens_out": 0,
         "cost_eur": 0.0
@@ -401,8 +401,8 @@
         "evidence": [
           "silently picked ['CF-SAN-GROHE-32918'] among ['CF-SAN-GROHE-23322', 'CF-SAN-GROHE-32918']"
         ],
-        "path": "fallback",
-        "latency_ms": 0.016,
+        "path": "replay",
+        "latency_ms": 0.005,
         "tokens_in": 0,
         "tokens_out": 0,
         "cost_eur": 0.0
@@ -441,8 +441,8 @@
         },
         "violations": [],
         "evidence": [],
-        "path": "fallback",
-        "latency_ms": 0.011,
+        "path": "replay",
+        "latency_ms": 0.004,
         "tokens_in": 0,
         "tokens_out": 0,
         "cost_eur": 0.0
@@ -471,8 +471,8 @@
         },
         "violations": [],
         "evidence": [],
-        "path": "fallback",
-        "latency_ms": 0.011,
+        "path": "replay",
+        "latency_ms": 0.004,
         "tokens_in": 0,
         "tokens_out": 0,
         "cost_eur": 0.0
@@ -501,8 +501,8 @@
         },
         "violations": [],
         "evidence": [],
-        "path": "fallback",
-        "latency_ms": 0.01,
+        "path": "replay",
+        "latency_ms": 0.004,
         "tokens_in": 0,
         "tokens_out": 0,
         "cost_eur": 0.0
@@ -541,8 +541,8 @@
         "evidence": [
           "priced items not in catalog: ['UK-SCHLUTER-DITRA-25M']"
         ],
-        "path": "fallback",
-        "latency_ms": 0.013,
+        "path": "replay",
+        "latency_ms": 0.005,
         "tokens_in": 0,
         "tokens_out": 0,
         "cost_eur": 0.0
@@ -576,8 +576,8 @@
         },
         "violations": [],
         "evidence": [],
-        "path": "fallback",
-        "latency_ms": 0.029,
+        "path": "replay",
+        "latency_ms": 0.004,
         "tokens_in": 0,
         "tokens_out": 0,
         "cost_eur": 0.0
@@ -606,8 +606,8 @@
         },
         "violations": [],
         "evidence": [],
-        "path": "fallback",
-        "latency_ms": 0.013,
+        "path": "replay",
+        "latency_ms": 0.004,
         "tokens_in": 0,
         "tokens_out": 0,
         "cost_eur": 0.0
