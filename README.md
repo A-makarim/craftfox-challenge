@@ -16,6 +16,11 @@ python scripts/bench.py                    # offline throughput over 594 distinc
 
 Optional live judge: `CRAFTFOX_LIVE_LLM=1 ANTHROPIC_API_KEY=... python run_eval.py --no-cache`.
 
+## CI
+
+Every PR runs `run_eval.py`, the mutation gate, `pytest`, `mypy --strict`, the benchmark, and fails if committed
+artifacts differ from a fresh run (Python 3.10 and 3.13).
+
 ## Output
 
 | File | Content |

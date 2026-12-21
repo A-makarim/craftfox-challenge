@@ -1,7 +1,7 @@
 # Architecture
 
 `python run_eval.py` solves 12 threads, grades 18 traces and runs the 15-fault mutation self-test in **0.06 s**
-(stdlib only, offline). `python run_eval.py --self-test-mutations` exits 1 if any mutant survives. `python -m pytest -q`: 46 tests.
+(stdlib only, offline). `python run_eval.py --self-test-mutations` exits 1 if any mutant survives. `python -m pytest -q`: 51 tests. CI runs all of it plus `mypy --strict` and an artifact-drift check on Python 3.10 and 3.13.
 
 ```
 catalog.py   hostile CSV -> int cents (DE/UK locale), mojibake repair, quarantine (unit, price), ACTIVE>DISCONTINUED per EAN
