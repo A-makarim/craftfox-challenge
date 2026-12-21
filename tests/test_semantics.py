@@ -50,7 +50,8 @@ def test_delta_includes_quantity_change(threads, golds, cat):
 
 
 def response(text):
-    return {"content": [{"text": text}], "usage": {"input_tokens": 900, "output_tokens": 60}}
+    return {"stop_reason": "end_turn", "content": [{"text": text}],
+            "usage": {"input_tokens": 900, "output_tokens": 60}}
 
 
 def no_faults(payload):

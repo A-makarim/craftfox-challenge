@@ -18,6 +18,6 @@ Layer 1 checks the candidate's own arithmetic, tax, active SKUs, locks, margin, 
 
 ### 500+ scenarios below two minutes and €3
 
-**CI runs offline.** A cold local run of `python scripts/bench.py` solved 540 distinct structured requests and graded 1,080 responses in 3.6 seconds at €0 model spend. It checks each correct basket and one missing dependency across six EAN families. This measures structured regression throughput, excluding live language inference.
+**CI runs offline.** A local `python scripts/bench.py` run solved 540 distinct barcode requests and graded 1,080 responses in 257 ms at €0 model spend. Each of six EAN families spans 90 areas, with a correct basket and one missing a dependency. These times exclude live inference.
 
-**Optional live review.** Cache by semantic inputs, catalog, mode, model, schema and rubric. Validate every result. Stop starting calls after 90 seconds or when the next reservation exceeds €2.90. A 15-second request timeout and deterministic fallback limit disruption. Usage estimates assume €3/€15 per million input/output tokens. These are planning limits. CI relies on the measured offline path.
+**Optional live review.** Cache by semantic inputs, catalog, mode, provider, model, schema and rubric. Validate completed responses. Fall back after errors, a 15-second request timeout, a 90-second batch window or a €2.90 reservation limit. Planning estimates per million input/output tokens are €0.20/€1.25 for OpenAI and €3/€15 for Anthropic. Actual billing varies.
