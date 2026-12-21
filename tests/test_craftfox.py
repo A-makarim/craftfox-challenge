@@ -260,12 +260,12 @@ def test_live_path_with_fake_transport_and_fallback(threads, golds, cat):
     good = {"scores": {"geometry_consistency": 100, "entity_disambiguation": None, "catalog_grounding": None,
                        "delta_fidelity": None}, "violations": [], "evidence": ["ok"]}
     tr = mut.project(golds["TH-05-CONTRADICTION-GEOMETRY"], "X")
-    j = Judge(live=True, transport=lambda p: {"content": [{"text": json.dumps(good)}],
+    j = Judge(live=True, transport=lambda p: {"stop_reason": "end_turn", "content": [{"text": json.dumps(good)}],
                                               "usage": {"input_tokens": 900, "output_tokens": 60}})
     r = evaluate(tr, threads, golds, cat, j)
     assert r["telemetry"]["served"] == "live" and r["telemetry"]["tokens_in"] == 900 and r["verdict"] == "PASS"
     assert r["layer2"]["source"] == "llm"
-    j_bad = Judge(live=True, transport=lambda p: {"content": [{"text": "not json"}]})
+    j_bad = Judge(live=True, transport=lambda p: {"stop_reason": "end_turn", "content": [{"text": "not json"}]})
     bad = evaluate(tr, threads, golds, cat, j_bad)
     assert bad["telemetry"]["served"] == "fallback" and bad["layer2"]["source"] == "deterministic_rubric"
     r2 = evaluate(tr, threads, golds, cat, j)  # same input -> replay, no new tokens, same source
