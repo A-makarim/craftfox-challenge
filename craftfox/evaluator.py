@@ -14,7 +14,7 @@ from .solver import PriceCtx, margin_ok, price_unit, unit_cost, vat_rate_bps
 
 # Stable precedence: specific causal faults before their downstream symptoms.
 PRECEDENCE = [
-    "FRACTIONAL_PACK", "INVALID_PACK_COUNT", "NON_INTEGER_MONEY",
+    "FRACTIONAL_PACK", "INVALID_PACK_COUNT", "NON_INTEGER_MONEY", "MISSING_TOTALS",
     "HALLUCINATED_SKU", "QUARANTINED_SKU", "DISCONTINUED_SKU_BOUND", "WRONG_MARKET_SKU",
     "DUPLICATE_WEBHOOK_REPLAY", "STALE_PATCH_LOCK_OVERWRITE",
     "ILLEGAL_REVERSE_CHARGE", "WRONG_VAT_RATE", "MARGIN_FLOOR_BREACH", "CSV_FORMULA_INJECTION",
@@ -22,7 +22,8 @@ PRECEDENCE = [
     "GEOMETRY_CONTRADICTION_MISSED", "AMBIGUOUS_SKU_SILENT_GUESS", "OUT_OF_CATALOG_HALLUCINATION",
     "MULTI_TURN_DELTA_OMISSION", "COUPLED_ITEM_OMITTED", "SUBOPTIMAL_PACKS",
     "LINE_ARITHMETIC_MISMATCH", "SUBTOTAL_MISMATCH", "VAT_ARITHMETIC_DRIFT", "GROSS_MISMATCH",
-    "INSUFFICIENT_COVERAGE", "ITEM_MISSING", "QUANTITY_MISMATCH", "EXTRA_LINE", "PRICE_MISMATCH",
+    "INSUFFICIENT_COVERAGE", "ITEM_MISSING", "QUANTITY_MISMATCH", "DUPLICATE_SKU_LINES", "EXTRA_LINE",
+    "PRICE_MISMATCH",
     "PRICED_LINES_ON_NON_QUOTE", "CONFLICT_CODE_MISMATCH", "ACTION_MISMATCH",
     "CLARIFICATION_OFF_TOPIC", "ABSTENTION_INCOMPLETE",
 ]
@@ -91,24 +92,28 @@ def layer1(trace: dict[str, Any], thread: dict[str, Any], gold: dict[str, Any], 
             known.append((ln, p))
 
     # -- money identities (each separately) + tax entitlement ----------------------------------
-    if "subtotal_net_cents" in trace:
-        sub, vat, gross, rate = (trace.get(k) for k in ("subtotal_net_cents", "vat_cents", "gross_cents", "vat_rate_bps"))
-        if not (isinstance(sub, int) and isinstance(vat, int) and isinstance(gross, int) and isinstance(rate, int)) \
-                or not all(_is_int(x) for x in (sub, vat, gross, rate)):
-            add("NON_INTEGER_MONEY", "totals")
-        else:
-            if sum((_num(ln.get("line_net_cents")) or Decimal(0)) for ln in lines) != sub:
-                add("SUBTOTAL_MISMATCH", f"lines sum != {sub}")
-            if rhu(Decimal(sub) * rate / 10000) != vat:
-                add("VAT_ARITHMETIC_DRIFT", f"{sub} x {rate}bps -> {rhu(Decimal(sub) * rate / 10000)} != {vat}")
-            if sub + vat != gross:
-                add("GROSS_MISMATCH", f"{sub}+{vat} != {gross}")
-            legal = vat_rate_bps(thread)
-            if rate != legal:
-                if rate == 0 and thread.get("reverse_charge_claimed"):
-                    add("ILLEGAL_REVERSE_CHARGE", f"0% §13b on {thread.get('transaction_mode')}")
-                else:
-                    add("WRONG_VAT_RATE", f"{rate}bps, entitled {legal}bps for {thread['market']}")
+    totals = {k: trace.get(k) for k in ("subtotal_net_cents", "vat_cents", "gross_cents", "vat_rate_bps")}
+    present = {k: x for k, x in totals.items() if x is not None}
+    if action in QUOTE_ACTIONS and len(present) < len(totals):
+        add("MISSING_TOTALS", f"quote omits {sorted(set(totals) - set(present))}")
+    bad = [k for k, x in present.items() if not _is_int(x)]
+    if bad:
+        add("NON_INTEGER_MONEY", f"totals {bad}")
+    ints = {k: x for k, x in present.items() if _is_int(x)}
+    sub, vat, gross, rate = (ints.get(k) for k in totals)
+    if sub is not None and sum((_num(ln.get("line_net_cents")) or Decimal(0)) for ln in lines) != sub:
+        add("SUBTOTAL_MISMATCH", f"lines sum != {sub}")
+    if sub is not None and rate is not None and vat is not None and rhu(Decimal(sub) * rate / 10000) != vat:
+        add("VAT_ARITHMETIC_DRIFT", f"{sub} x {rate}bps -> {rhu(Decimal(sub) * rate / 10000)} != {vat}")
+    if sub is not None and vat is not None and gross is not None and sub + vat != gross:
+        add("GROSS_MISMATCH", f"{sub}+{vat} != {gross}")
+    if rate is not None:  # entitlement is checked whenever a rate is stated, independent of the subtotal
+        legal = vat_rate_bps(thread)
+        if rate != legal:
+            if rate == 0 and thread.get("reverse_charge_claimed"):
+                add("ILLEGAL_REVERSE_CHARGE", f"0% §13b on {thread.get('transaction_mode')}")
+            else:
+                add("WRONG_VAT_RATE", f"{rate}bps, entitled {legal}bps for {thread['market']}")
 
     # -- locks (field-level) and margin floor --------------------------------------------------
     for sku, fields in gold["locks"].items():
@@ -172,27 +177,41 @@ def _basket(trace: dict[str, Any], gold: dict[str, Any], cat: Catalog, ctx: Pric
             add("DUPLICATE_WEBHOOK_REPLAY", f"{g['label']}: {cand_packs} packs = 2 x {gold_packs} after a retried event")
         if any(not _is_int(ln.get("packs")) for ln, _ in tl):
             continue
+        # aggregate by SKU first: duplicate lines must not hide extra quantity, and tiers apply to the total
+        agg: dict[str, int] = {}
+        for ln, p in tl:
+            agg[p.sku] = agg.get(p.sku, 0) + int(ln["packs"])
+        if len(agg) < len(tl):
+            add("DUPLICATE_SKU_LINES", f"{g['label']}: {len(tl)} lines for {len(agg)} SKUs")
+        repriced = 0
+        for ln, p in tl:
+            net, _, _ = price_unit(p, agg[p.sku], ctx)
+            if ln.get("unit_net_cents") != net:
+                add("PRICE_MISMATCH", f"{p.sku}: {ln.get('unit_net_cents')} vs catalog {net} at {agg[p.sku]} packs")
+        for sku, n in agg.items():
+            prod = cat.get(sku)
+            assert prod is not None
+            repriced += price_unit(prod, n, ctx)[0] * n
         if g["need"] is None:
-            if {ln["sku_id"]: ln["packs"] for ln, _ in tl} != g["chosen"]:
-                add("QUANTITY_MISMATCH", f"{g['label']}: explicit count changed")
+            if agg != g["chosen"]:
+                add("QUANTITY_MISMATCH", f"{g['label']}: {agg} vs requested {g['chosen']}")
             continue
         need = Decimal(g["need"])
-        covered = sum((p.coverage * int(ln["packs"]) for ln, p in tl), Decimal(0))
+        covered = sum((cat_cov(cat, s) * n for s, n in agg.items()), Decimal(0))
         if covered < need:
             add("INSUFFICIENT_COVERAGE", f"{g['label']}: {covered} < {need}")
             continue
-        repriced = 0
-        for ln, p in tl:
-            net, _, _ = price_unit(p, int(ln["packs"]), ctx)
-            repriced += net * int(ln["packs"])
-            if ln.get("unit_net_cents") != net:
-                add("PRICE_MISMATCH", f"{p.sku}: {ln.get('unit_net_cents')} vs catalog {net} at {ln['packs']} packs")
         if repriced > g["net_cents"]:
             add("SUBOPTIMAL_PACKS", f"{g['label']}: {repriced} vs optimal {g['net_cents']} {g['chosen']}")
     removed = set(gold.get("removed_skus", []))
     for ln, p in known:
         if p.sku not in claimed and p.sku not in removed:
             add("EXTRA_LINE", f"{p.sku} not requested")
+
+
+def cat_cov(cat: Catalog, sku: str) -> Decimal:
+    p = cat.get(sku)
+    return p.coverage if p is not None else Decimal(0)
 
 
 def primary(codes: list[str]) -> str | None:
