@@ -307,6 +307,16 @@ def solve_thread(thread: dict[str, Any], catalog: Catalog, fixtures: dict[str, A
                         _fmt(c.unit_net, market), _fmt(c.line_net, market)])
         export = buf.getvalue().rstrip("\n")
 
+    # Give the judge the amended demand and pack sizes, without the expected answer.
+    changed = {p.sku for it in st.items if it.quantity_updated
+               for p in resolve(it.mention, catalog, market)[1]}
+    if changed and billable:
+        facts["quantity_updates"] = [
+            {"required": str(group.need) if group.need is not None else str(sum(c.packs for c in group.chosen)),
+             "sizes": {sku: str(cat_item.coverage) if group.need is not None else "1"
+                       for sku in group.members if (cat_item := catalog.get(sku)) is not None}}
+            for group in groups if group.kind == "ITEM" and changed.intersection(group.members)
+        ]
     removed_skus = sorted({p.sku for q in st.removed for p in match_products(catalog, q, market)})
     return {
         "thread_id": thread["thread_id"],

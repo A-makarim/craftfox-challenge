@@ -12,6 +12,7 @@ from .extraction import Intent, Mention, extract
 class Item:
     mention: Mention
     source_event: str
+    quantity_updated: bool = False
 
 
 @dataclass
@@ -101,6 +102,7 @@ def reduce_thread(thread: dict[str, Any], fixtures: dict[str, Any],
                            or (upd.query is not None and resolve_same_product(upd.query, it.mention))]
                 if len(targets) == 1 and upd.qty.is_finite() and upd.qty > 0:
                     t = targets[0]
+                    t.quantity_updated = True
                     t.mention = Mention(t.mention.query, t.mention.sku, t.mention.ean, Decimal(upd.qty),
                                         upd.unit, t.mention.waste_bps)
                 else:

@@ -186,7 +186,16 @@
       "action": "QUOTE_READY",
       "conflict_code": null,
       "agent_message": null,
-      "facts": {},
+      "facts": {
+        "quantity_updates": [
+          {
+            "required": "32.2",
+            "sizes": {
+              "CF-TILE-12060-MBL-BOX": "1.44"
+            }
+          }
+        ]
+      },
       "lines": [
         {
           "sku_id": "CF-TILE-12060-MBL-BOX",
