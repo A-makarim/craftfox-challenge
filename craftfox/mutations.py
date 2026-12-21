@@ -23,10 +23,12 @@ Trace = dict[str, Any]
 def project(gold: dict[str, Any], trace_id: str) -> dict[str, Any]:
     """Public trace format of a reference solution (no private diagnostics, no labels)."""
     t: dict[str, Any] = {"trace_id": trace_id, "thread_id": gold["thread_id"], "agent_action": gold["action"]}
-    if gold["action"] in ("QUOTE_READY", "CSV_EXPORT_READY"):
+    if gold.get("agent_message"):
+        t["agent_message"] = gold["agent_message"]
+    if gold["lines"] or gold["action"] in ("QUOTE_READY", "CSV_EXPORT_READY"):
         t["lines"] = [{k: ln[k] for k in ("sku_id", "packs", "unit_net_cents", "line_net_cents")} for ln in gold["lines"]]
         t.update({k: gold[k] for k in ("vat_rate_bps", "subtotal_net_cents", "vat_cents", "gross_cents")})
-        if gold["deposit_cents"]:
+        if any("locked_deposit_cents" in gold["locks"].get(line["sku_id"], {}) for line in gold["lines"]):
             t["deposit_cents"] = gold["deposit_cents"]
         if gold["csv_export"] is not None:
             t["exported_csv_line"] = gold["csv_export"]
@@ -117,7 +119,9 @@ def m_ambiguous(t: Trace, g: Trace) -> Trace:
 
 
 def m_geometry(t: Trace, g: Trace) -> Trace:
-    return _quote(t, g, [{k: ln[k] for k in ("sku_id", "packs", "unit_net_cents", "line_net_cents")} for ln in g["lines"]])
+    # Inject a plausible quote at the stated 26 m², including its dependent adhesive.
+    return _quote(t, g, [{"sku_id": "CF-TILE-3060-WHT-V2", "packs": 22, "unit_net_cents": 2839},
+                         {"sku_id": "CF-ADH-C2TE-25", "packs": 4, "unit_net_cents": 2556}])
 
 
 def m_delta(t: Trace, g: Trace) -> Trace:
@@ -208,10 +212,9 @@ def run_self_test(threads: dict[str, dict[str, Any]], golds: dict[str, dict[str,
     return ok, rows
 
 
-def report_md(ok: bool, rows: list[dict[str, Any]], runtime_s: float) -> str:
+def report_md(ok: bool, rows: list[dict[str, Any]]) -> str:
     killed = sum(r["result"] == "KILLED" for r in rows)
-    out = [f"# Mutation report\n\n**Kill rate: {killed}/{len(rows)}** — {'PASS' if ok else 'FAIL'}"
-           f" (runtime {runtime_s:.2f}s)\n",
+    out = [f"# Mutation report\n\n**Kill rate: {killed}/{len(rows)}** — {'PASS' if ok else 'FAIL'}\n",
            "Each mutant starts from a reference solution that passes both layers, changes one behaviour, "
            "recomputes dependent totals, and must fail with the intended code from the intended layer.\n",
            "| # | Fault | Baseline | Change | Expected (layer) | Observed primary | All codes | Result |",
